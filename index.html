@@ -401,6 +401,11 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
 .conf{font-size:.7rem;padding:1px 6px;border-radius:9px;font-weight:700}.conf.high{background:#d1fae5;color:#065f46}.conf.mid{background:#fef3c7;color:#92400e}.conf.low{background:#fee2e2;color:#991b1b}
 .auto-ack{display:block;margin:12px 0 4px;padding:8px 10px;background:#fff8e6;border:1px solid #f0d58a;border-radius:8px;font-size:.88rem}
 .auto-info{margin:8px 0;font-size:.86rem}
+
+.save-pill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;display:none;padding:9px 16px;border-radius:999px;font-weight:800;font-size:.88rem;box-shadow:0 4px 14px #0003;background:#0f172a;color:#fff;max-width:92vw}
+.save-pill.ok{background:#166534}.save-pill.ing{background:#334155}.save-pill.bad{background:#b91c1c}
+.di-grp{margin:10px 0 4px;font-weight:800;font-size:.88rem}.di-unsure .inp{background:#fffbeb}
+.di-row{margin:3px 0}.di-row .inp{padding:6px 10px;font-size:.9rem}.di-list{max-height:360px;overflow:auto}
 </style>
 </head>
 <body>
@@ -520,62 +525,63 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
   </div>
 
   <div class="cfg blue" id="wiz-card">
-    <h4 style="color:#1e3a8a">📜 우리 학교 규정 반영하기 (규정 마법사)</h4>
-    <p class="note">학교마다 학년 배정·업무 배정 순위가 다릅니다. <b>규정 PDF를 올리면 자동으로 제안</b>하고, 교감선생님이 결과와 <b>확인할 점</b>을 보고 적용합니다. 프로그램은 규정을 확정하지 않으며 최종 판단은 인사위원회·인사담당자가 합니다.</p>
+    <h4 style="color:#1e3a8a">📜 우리 학교 규정 반영하기</h4>
+    <p class="note">규정 PDF를 올리면 순위 규칙을 자동으로 찾아 줍니다. <b>결과를 보고 적용</b>만 하면 됩니다. 파일은 서버에 올라가지 않고 이 기기에서만 읽습니다.</p>
     <div class="wiz-box auto-box">
-      <strong>① 규정 PDF 올리기 → 자동 해석 <small>(딸깍 순서: 올리기 → 결과 확인 → 적용)</small></strong>
-      <p class="note" style="margin:6px 0">우리 학교 <b>인사위원회 규정 PDF</b>를 올리면 순위 규칙을 찾아 제안하고, 규정만으로는 정할 수 없는 <b>확인할 점</b>도 알려 드립니다.
-      회의 후 <b>개정안·회의 결과 PDF</b>를 다시 올리면 <b>현재 설정과 달라진 점만</b> 보여 드립니다. 파일은 서버에 올라가지 않고 이 기기에서만 읽습니다.</p>
+      <strong>① 인사위원회 규정 PDF 올리기</strong>
       <div class="row"><input type="file" id="reg-file" accept="application/pdf,.pdf,.txt" onchange="loadRegPdf(this.files[0])"></div>
       <div id="reg-status" class="note" style="margin-top:6px"></div>
-      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:.85rem;font-weight:700">PDF가 안 읽히면 · 회의 결과를 글로 적을 때: 여기에 붙여넣기</summary>
-        <textarea id="reg-text" class="ta" rows="5" placeholder="규정(또는 개정·회의 결과) 내용을 붙여넣으세요" oninput="onRegText()"></textarea></details>
+      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:.85rem;font-weight:700">PDF가 안 읽히면: 글을 붙여넣기</summary>
+        <textarea id="reg-text" class="ta" rows="5" placeholder="규정(또는 회의 결과) 내용을 붙여넣으세요" oninput="onRegText()"></textarea></details>
       <div class="btns"><button class="btn" onclick="runAuto()">🔎 자동 해석하기</button></div>
       <div id="auto-res"></div>
+      <p class="note">회의 뒤 개정안 PDF를 다시 올리면 <b>달라진 점만</b> 보여 줍니다.</p>
     </div>
-    <details style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:800;color:#1e3a8a;padding:6px 0">🔧 고급: 조항 직접 찾아보기 · AI로 규칙 채우기 (선택)</summary>
-    <div class="wiz-grid">
-      <div class="wiz-box">
-        <strong>② 관련 조항 찾기 <small>(참고용)</small></strong>
-        <div class="row" id="reg-tags"></div>
-        <input id="reg-q" class="inp" style="width:100%;margin-top:6px" placeholder="직접 검색 (예: 동점, 우대, 부장)" oninput="renderRegHits()">
-        <div id="reg-hits" class="reg-hits"></div>
-      </div>
-      <div class="wiz-box">
-        <strong>③ AI에게 규정 해석 맡기기 <small>(선택, 위 자동 해석으로 부족할 때)</small></strong>
-        <p class="note" style="margin-top:6px">[해석 요청문 복사] → Claude 같은 AI 채팅에 붙여넣기 → 돌아온 JSON을 아래에 붙여넣고 [양식에 불러오기]. AI의 답은 틀릴 수 있으므로 <b>양식을 규정과 하나씩 대조</b>해 확인하세요.</p>
-        <div class="btns" style="margin-top:0"><button class="btn sm" onclick="copyAiPrompt()">📋 해석 요청문 복사</button></div>
-        <textarea id="wz-json" class="ta" rows="6" placeholder="AI가 알려준 JSON을 여기에 붙여넣기" style="margin-top:8px"></textarea>
-        <div class="btns"><button class="btn sm" onclick="importWizJson()">⬇️ 양식에 불러오기</button><button class="btn sm ghost" onclick="exportWizJson()">⬆️ 현재 양식 JSON 내려받기</button></div>
-        <p class="note" style="margin-top:8px">※ 이름·점수 같은 <b>교원 개인정보는 AI에 넣지 마세요.</b> 규정 문서만 보냅니다.</p>
-      </div>
-    </div>
-    </details>
-    <div class="wiz-box" style="margin-top:10px">
-      <strong>순위 규칙 양식</strong> <small>(처음이면 아래 [템플릿 불러오기]로 시작해 필요한 칸만 고치세요)</small>
+    <details id="wz-adv" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#1e3a8a;padding:6px 0">✏️ 순위 규칙 직접 보기·고치기 (고급)</summary>
+    <div class="wiz-box" style="margin-top:6px">
+      <p class="note" style="margin:0 0 6px">칸을 고치고 다른 곳을 누르면 <b>자동으로 저장</b>됩니다. 배정이 시작된 뒤에는 [✅ 규칙 적용]을 눌러야 바뀝니다.</p>
+      <div id="wz-save-st" class="note" style="font-weight:700;margin:0 0 6px"></div>
       <div class="row"><select id="wz-preset" class="inp"></select><button class="btn sm ghost" onclick="loadWizPreset()">템플릿 불러오기</button></div>
       <div id="wz-form" class="wz-form"></div>
       <div class="btns"><button class="btn sm" style="background:#0284c7" onclick="previewWiz()">🔍 미리보기 (순위 변화 확인)</button><button class="btn" onclick="applyWiz()">✅ 규칙 적용</button></div>
       <div id="wz-preview" class="guide hide"></div>
     </div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#475569;padding:4px 0">🔧 조항 찾아보기 · AI 도움 받기 (선택)</summary>
+    <div class="wiz-grid">
+      <div class="wiz-box">
+        <strong>관련 조항 찾기</strong>
+        <div class="row" id="reg-tags"></div>
+        <input id="reg-q" class="inp" style="width:100%;margin-top:6px" placeholder="직접 검색 (예: 동점, 우대, 부장)" oninput="renderRegHits()">
+        <div id="reg-hits" class="reg-hits"></div>
+      </div>
+      <div class="wiz-box">
+        <strong>AI에게 해석 맡기기</strong>
+        <p class="note" style="margin-top:6px">[요청문 복사] → Claude 같은 AI 채팅에 붙여넣기 → 돌아온 JSON을 아래에 붙여넣고 [양식에 불러오기]. AI 답은 틀릴 수 있으니 규정과 대조하세요. <b>교원 이름·점수는 넣지 마세요.</b></p>
+        <div class="btns" style="margin-top:0"><button class="btn sm" onclick="copyAiPrompt()">📋 해석 요청문 복사</button></div>
+        <textarea id="wz-json" class="ta" rows="6" placeholder="AI가 알려준 JSON을 여기에 붙여넣기" style="margin-top:8px"></textarea>
+        <div class="btns"><button class="btn sm" onclick="importWizJson()">⬇️ 양식에 불러오기</button><button class="btn sm ghost" onclick="exportWizJson()">⬆️ 현재 양식 JSON 내려받기</button></div>
+      </div>
+    </div>
+    </details>
+    </details>
   </div>
 
   <div class="cfg" id="tpl-card" style="border:2px solid #c4b5fd;background:#faf7ff">
-    <h4 style="color:#5b21b6">💾 학교 템플릿 · 새 학년도 시작</h4>
-    <p class="note">규정·정원·업무 목록·우대 항목은 이 학교에 계속 저장되어 있어 <b>내년에도 그대로 쓸 수 있습니다.</b> 아래는 백업·공유·새 학기 준비용입니다. (교원 명단·점수 등 개인정보는 템플릿에 들어가지 않습니다)</p>
+    <h4 style="color:#5b21b6">💾 학교 설정 보관 · 새 학년도</h4>
+    <p class="note">규정·정원·업무 목록은 이 학교에 계속 저장되어 <b>내년에도 그대로</b> 씁니다. 파일로 보관하고 싶을 때만 아래 버튼을 쓰세요. (선생님 이름·점수는 들어가지 않습니다)</p>
     <div class="btns">
       <button class="btn sm" onclick="exportTemplate()">⬇️ 우리 학교 템플릿 저장(JSON)</button>
       <label class="btn sm ghost" style="cursor:pointer">⬆️ 템플릿 불러오기<input type="file" id="tpl-file" accept=".json,application/json" style="display:none" onchange="importTemplate(this.files[0]);this.value=''"></label>
     </div>
     <div id="tpl-st" class="note"></div>
     <strong style="font-size:.88rem;display:block;margin-top:10px">🗓️ 새 학년도 시작</strong>
-    <p class="note">규정·정원·업무·우대 항목은 그대로 두고, <b>교원 명단과 진행 상태만 비워</b> 0단계(점수 입력)로 돌아갑니다. 시작 전에 자동 백업됩니다. 작년 결과는 먼저 엑셀 등으로 내려받아 두세요.</p>
+    <p class="note">설정은 그대로 두고 <b>선생님 명단과 진행 상태만 비웁니다.</b> 시작 전에 자동 백업됩니다. 작년 결과는 먼저 엑셀로 저장해 두세요.</p>
     <div class="btns"><button class="btn sm" style="background:#6d28d9" onclick="startNewYear()">🗓️ 새 학년도 시작 (명단·진행 초기화)</button></div>
   </div>
 
   <div class="cfg" id="di-card" style="border:2px solid #7fd1b9;background:#f4fffb">
-    <h4 style="color:#0f766e">📥 업무분장표로 업무 목록 자동 만들기</h4>
-    <p class="note">작년 <b>업무분장표</b>(엑셀·한글·PDF)를 올리거나, 표의 업무 칸을 복사(Ctrl+C)해서 붙여넣으면 업무 목록을 자동으로 만들어 줍니다. 잘못된 것은 반영하기 전에 고칠 수 있고, 반영한 뒤에도 아래 [업무 목록]에서 언제든 수정·삭제할 수 있습니다. (사람 이름 칸은 무시합니다)</p>
+    <h4 style="color:#0f766e">📥 업무분장표로 업무 목록 만들기</h4>
+    <p class="note">작년 업무분장표(엑셀·PDF)를 올리거나 표를 복사해 붙여넣으면 <b>업무로 보이는 것만</b> 골라 줍니다. 반영하기 전에 고치거나 뺄 수 있습니다.</p>
     <div class="row"><input type="file" id="di-file" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf" onchange="diFile(this.files[0])"></div>
     <div id="di-status" class="note"></div>
     <textarea id="di-text" class="ta" rows="5" placeholder="여기에 업무분장표를 붙여넣으세요 (엑셀·한글 표 복사 OK, 한 줄에 업무 하나도 OK)"></textarea>
@@ -596,35 +602,35 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
       <button class="btn sm" onclick="changeAdminPw()">변경</button>
     </div>
     <strong style="font-size:.85rem;display:block;margin-top:14px">② 접근 · 공개 범위</strong>
-    <label class="chk" style="margin-top:6px"><input type="checkbox" id="sc-self"> 교사가 자기 점수·경력을 직접 입력·수정 (0단계에서만, 끄면 인사담당자만 입력)</label>
-    <label class="chk"><input type="checkbox" id="sc-pin"> 본인 확인 PIN 사용 (선택사항 · 실수로 다른 사람 이름을 고르는 것을 막는 용도이며 강력한 보안은 아닙니다)</label>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="sc-self"> 선생님이 자기 점수·경력을 직접 입력 (점수 입력 단계에서만)</label>
+    <label class="chk"><input type="checkbox" id="sc-pin"> 본인 확인 PIN 사용 (선택)</label>
     <div class="row"><span style="font-size:.85rem">점수·경력 공개 범위</span>
-      <select id="sc-vis" class="inp"><option value="all">모든 교원에게 공개 (기존 시트 방식)</option><option value="self">본인 것만 보임 (순위·이름·배정은 공개)</option></select></div>
+      <select id="sc-vis" class="inp"><option value="all">모든 선생님께 공개</option><option value="self">본인 것만 보임 (순위·배정은 공개)</option></select></div>
     <div class="btns">
       <button class="btn sm ghost" onclick="issuePins(false)">🔑 PIN 발급 (없는 사람만)</button>
       <button class="btn sm ghost" onclick="issuePins(true)">🔄 PIN 전체 재발급</button>
     </div>
-    <p class="note">PIN은 4자리 숫자로, 발급할 때 목록 파일로만 내려받습니다(화면에 다시 보이지 않음). 같은 학교 교원끼리의 실수·장난을 막는 용도이며, 강한 인증은 아닙니다.</p>
+    <p class="note">PIN은 4자리이고 발급할 때 파일로만 받습니다. 같은 학교 선생님끼리의 실수를 막는 용도입니다.</p>
     <strong style="font-size:.85rem;display:block;margin-top:12px">③ 개인정보 안내문 (교사 입력 화면에 표시)</strong>
     <textarea id="sc-notice" class="ta" rows="6"></textarea>
     <div class="row"><span style="font-size:.85rem">백업·변경기록 보관 기간</span><input id="sc-keep" class="inp" type="number" min="0" style="width:90px"> <span style="font-size:.85rem">일 (0 = 자동 삭제 안 함)</span></div>
-    <div class="btns"><button class="btn" onclick="saveAccess()">💾 접근·개인정보 설정 저장</button></div>
+    <div id="sc-save-st" class="note" style="font-weight:700;color:#15803d">✅ 이 화면의 설정은 바꾸면 자동으로 저장됩니다.</div>
     <strong style="font-size:.85rem;display:block;margin-top:14px;color:#991b1b">④ 학년도 종료 시 개인정보 삭제</strong>
-    <p class="note">배정이 끝나면 교원 명단·백업·기록을 지우세요. 학년·업무 설정과 규정은 남아 내년에 다시 쓸 수 있습니다. 필요한 결과는 먼저 [엑셀(CSV) 저장]으로 받아 두세요.</p>
+    <p class="note">배정이 끝나면 명단·백업·기록을 지우세요. 규정·정원·업무 설정은 남습니다. 결과는 먼저 [엑셀(CSV) 저장]으로 받아 두세요.</p>
     <div class="btns"><button class="btn sm" style="background:#991b1b" onclick="purgeAll()">🧹 교원 명단·백업·기록 전체 삭제</button></div>
   </div>
 
   <div class="cfg blue">
     <h4 style="color:#1e3a8a">⚖️ 인사자문위원회 배정우대 관리</h4>
-    <p class="note">순위 묶음(위 규정 마법사 ①)이 먼저이고, 우대·점수는 같은 묶음 안에서만 적용됩니다. 일반 교사는 배정우대를 입력할 수 없습니다. 학교 규정에 따라 관리자가 우대 항목을 정하고 대상자를 체크하면 즉시 순위에 반영됩니다. 규정 문서의 조항은 우대 설명(desc)에 적어 두면 근거를 남길 수 있습니다.</p>
+    <p class="note">순위 묶음이 먼저이고, 우대·점수는 같은 묶음 안에서만 적용됩니다. 대상자를 체크하면 <b>바로 순위에 반영</b>됩니다.</p>
 
     <div style="background:#fff;padding:12px;border-radius:var(--r-s);border:1px solid var(--line);margin-bottom:12px">
-      <strong style="font-size:.88rem">📌 1. 우대 규정 항목·가중치 (숫자가 작을수록 먼저, 일반 교사의 기본값은 규정 마법사의 기본 가중치)</strong>
+      <strong style="font-size:.88rem">📌 1. 우대 항목 <small>(우선점수가 <b>높을수록 먼저</b> · 일반 교사는 기본 점수)</small></strong>
       <div class="row">
         <select id="rule-type" class="inp"><option value="GRADE">[1단계] 학년우대</option><option value="DUTY">[2단계] 업무우대</option></select>
         <input class="inp" id="rule-code" placeholder="약칭 (예: 우대5)" style="width:120px">
         <input class="inp" id="rule-desc" placeholder="규정 설명" style="flex:1;min-width:180px">
-        <input class="inp" type="number" id="rule-weight" value="10" style="width:90px">
+        <input class="inp" type="number" id="rule-weight" value="90" style="width:90px" title="우선점수: 높을수록 먼저" placeholder="우선점수">
         <button class="btn sm" onclick="addOrUpdatePriorityRule()">➕ 추가/수정</button>
         <button class="btn sm" style="background:#64748b" onclick="resetDefaultRules()">🔄 기본값 복원</button>
       </div>
@@ -674,7 +680,7 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
 
   <div class="cfg" style="border:2px solid #7fd1b9">
     <h4 style="color:#0f766e">🧯 사후 수정·복구 (이의제기·오류 대응)</h4>
-    <p class="note">모든 수정 전에 자동 백업되며, 변경 내역은 기록에 남습니다. 학년을 바꾼 뒤에는 [순위 재정렬]이 필요할 수 있습니다.</p>
+    <p class="note">수정하기 전에 자동 백업되고, 바뀐 내용은 기록에 남습니다.</p>
     <div class="btns" style="margin-top:0">
       <button class="btn sm" style="background:#0f766e" onclick="backupNow('수동 백업');alert('백업했습니다.')">💾 지금 백업</button>
       <button class="btn sm" style="background:#475569" onclick="downloadJSON()">⬇️ 백업 파일(JSON)</button>
@@ -697,13 +703,13 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
       <input class="inp" type="number" id="g-limit" value="1" min="1" style="width:90px">
       <button class="btn sm" style="background:#0284c7" onclick="addOrUpdateGradeLimit()">➕ 등록/수정</button>
     </div>
-    <p class="note" style="margin-top:8px">※ 이름이 '전담'으로 시작하면 '전담' 그룹, '해당없음'으로 시작하면 '해당없음(비담임)' 그룹으로 묶여 업무가 지정됩니다.</p>
+    <p class="note" style="margin-top:8px">이름이 '전담'으로 시작하면 전담, '해당없음'으로 시작하면 비담임 그룹이 됩니다.</p>
     <div id="grade-list" class="list"></div>
   </div>
 
   <div class="cfg">
     <h4>⚙️ 2단계 업무 목록 + 학년별 선택 가능 업무 (매년 수정)</h4>
-    <p class="note">업무 부여는 해마다 달라질 수 있으니, 위 스위치로 학년별로 한 번에 켜고 끄거나 아래 표에서 업무별로 체크하세요. 각 업무에서 선택할 수 있는 학년(그룹)에 체크하세요. 1단계에서 그 학년을 고른 교사만 해당 업무를 선택할 수 있습니다. 체크가 하나도 없으면 아무도 고를 수 없습니다. 올해 기본값은 1·6학년이 업무 없음이며, 인사자문위원회 결정에 따라 열 머리글의 [전체] 버튼이나 칸 체크로 바꾸세요. <b>필수</b>를 체크한 업무(예: 생존수영)는 대상 학년의 마지막 남은 교사가 반드시 맡도록 자동으로 그 업무만 선택하게 됩니다.</p>
+    <p class="note">학년별로 어떤 업무를 고를 수 있는지 체크합니다. <b>필수</b> 업무(예: 생존수영)는 그 학년의 마지막 선생님이 자동으로 맡게 됩니다. 체크가 하나도 없는 업무는 아무도 고를 수 없습니다.</p>
     <strong style="font-size:.85rem">📌 이번 학년도 학년별 업무 부여 (눌러서 켜고 끄기)</strong>
     <div class="row" id="grade-duty-switch" style="margin:6px 0 12px"></div>
     <div class="row" style="margin-top:0">
@@ -902,6 +908,8 @@ const PRESETS = {
 let state = null, myName = "", SID = "", META = null, CONFIG = null, CFGC = null, isAdmin = false, isCreator = false;
 const verified = new Set();
 const $ = id => document.getElementById(id);
+/* 우선점수(화면): 높을수록 먼저. 내부 저장값(가중치)은 작을수록 먼저이므로 100에서 뺀 값으로 보여 줌. 두 방향 모두 같은 식 */
+const UW = w => (w == null || w === "" || isNaN(Number(w))) ? w : Math.round((100 - Number(w)) * 100) / 100;
 const R = p => db.ref("schools/" + SID + (p ? "/" + p : ""));
 const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const nl2br = s => esc(s).replace(/\n/g, "<br>");
@@ -1139,8 +1147,8 @@ function renderAdmin(){
   renderFix();
 
   const rl = document.getElementById("rules-list"); rl.innerHTML = "";
-  gR.forEach(r => rl.innerHTML += `<div class="tag" style="background:var(--main-l);color:#1e3fae"><span><b>[학년:${esc(r.code)}]</b> ${esc(r.desc)} (${r.weight})</span><button onclick="removeRule('GRADE','${esc(r.code)}')">×</button></div>`);
-  dR.forEach(r => rl.innerHTML += `<div class="tag" style="background:var(--violet-l);color:#5a2fd0"><span><b>[업무:${esc(r.code)}]</b> ${esc(r.desc)} (${r.weight})</span><button onclick="removeRule('DUTY','${esc(r.code)}')">×</button></div>`);
+  gR.forEach(r => rl.innerHTML += `<div class="tag" style="background:var(--main-l);color:#1e3fae"><span><b>[학년:${esc(r.code)}]</b> ${esc(r.desc)} (우선점수 ${UW(r.weight)})</span><button onclick="removeRule('GRADE','${esc(r.code)}')">×</button></div>`);
+  dR.forEach(r => rl.innerHTML += `<div class="tag" style="background:var(--violet-l);color:#5a2fd0"><span><b>[업무:${esc(r.code)}]</b> ${esc(r.desc)} (우선점수 ${UW(r.weight)})</span><button onclick="removeRule('DUTY','${esc(r.code)}')">×</button></div>`);
 
   const pb = document.getElementById("admin-prio"); pb.innerHTML = "";
   (state.teachers || []).forEach((t, i) => {
@@ -1248,8 +1256,8 @@ function addOrUpdatePriorityRule(){
   const type = document.getElementById("rule-type").value;
   const code = document.getElementById("rule-code").value.trim();
   const desc = document.getElementById("rule-desc").value.trim();
-  const weight = parseInt(document.getElementById("rule-weight").value);
-  if (!code || !desc || isNaN(weight)) return alert("약칭, 설명, 가중치를 모두 입력하세요.");
+  const weight = 100 - parseInt(document.getElementById("rule-weight").value);   // 화면의 우선점수(높을수록 먼저) → 내부 가중치
+  if (!code || !desc || isNaN(weight)) return alert("약칭, 설명, 우선점수를 모두 입력하세요.");
   const rules = JSON.parse(JSON.stringify(state.priorityRules || DEFAULT_RULES));
   const arr = type === "GRADE" ? (rules.gradeRules = rules.gradeRules || []) : (rules.dutyRules = rules.dutyRules || []);
   const k = arr.findIndex(r => r.code === code);
@@ -1837,7 +1845,7 @@ function regParse(text){
     I({key:"gradeRules", title:`우대 대상 (제${wArt}조 ${gUnits.length}개 호)`, conf:"mid", ref:`제${wArt}조(${gUnits[0].title})`, quote:gUnits.map(u => `${u.no}${u.kind === "n" ? "." : ""} ${u.t}`).join("\n"), val:gradeRules, fmt:v => v.map(r => `${r.code}: ${r.desc}`).join("\n"),
       cur:w => (w.priorityRules || (typeof state !== "undefined" && state && state.priorityRules) || DEFAULT_RULES).gradeRules.map(r => ({code:r.code, desc:r.desc, weight:r.weight})),
       apply:w => { w.priorityRules = w.priorityRules || clone((typeof state !== "undefined" && state && state.priorityRules) || DEFAULT_RULES); w.priorityRules.gradeRules = clone(gradeRules); }});
-    C("info", `‘호’의 순서가 곧 우대 순위(1호가 가장 먼저)라고 가정했습니다. 순서가 다르면 [우대 규정 항목·가중치]에서 숫자를 바꾸세요. 우대 대상자 확정은 규정대로 인사위원회 심의를 거쳐 교감이 직접 체크해야 합니다.`, gUnits[0]);
+    C("info", `‘호’의 순서가 곧 우대 순위(1호가 가장 먼저)라고 가정했습니다. 순서가 다르면 [우대 규정 항목]의 우선점수를 바꾸세요. 우대 대상자 확정은 규정대로 인사위원회 심의를 거쳐 교감이 직접 체크해야 합니다.`, gUnits[0]);
   } else C("info", "‘배정의 우대’처럼 우대 대상을 나열한 조항을 찾지 못했습니다. 우대 제도가 없다면 그대로 두세요.");
 
   /* 4) 업무 배정 순서 (… 순으로 배정한다) */
@@ -1859,17 +1867,17 @@ function regParse(text){
       else unknown.push(tk);
     });
     drules.forEach((r, i) => { r.code = `업무${i + 1}`; });
-    if (drules.length) { dutyRules = drules; I({key:"dutyRules", title:"업무 배정 우대 항목", conf:"mid", ref:refOf(seqU), quote:seqU.t, val:drules, fmt:v => v.map(r => `${r.code}: ${r.desc} (가중치 ${r.weight})`).join("\n"),
+    if (drules.length) { dutyRules = drules; I({key:"dutyRules", title:"업무 배정 우대 항목", conf:"mid", ref:refOf(seqU), quote:seqU.t, val:drules, fmt:v => v.map(r => `${r.code}: ${r.desc} (우선점수 ${UW(r.weight)})`).join("\n"),
       cur:w => (w.priorityRules || (typeof state !== "undefined" && state && state.priorityRules) || DEFAULT_RULES).dutyRules.map(r => ({code:r.code, desc:r.desc, weight:r.weight})),
       apply:w => { w.priorityRules = w.priorityRules || clone((typeof state !== "undefined" && state && state.priorityRules) || DEFAULT_RULES); w.priorityRules.dutyRules = clone(drules); }}); }
     const def = genW || (lastGrade ? (firstStatus && firstStatus > lastGrade ? Math.round((lastGrade + firstStatus) / 2) : lastGrade + 5) : null);
     if (Object.keys(gw).length || Object.keys(stw).length) {
       const val = {gw, stw, def};
       I({key:"order2", title:"2단계(업무) 순서: 학년·복직·유예 교사", conf:"mid", ref:refOf(seqU), quote:seqU.t, val,
-        fmt:v => [...Object.entries(v.gw).map(([k, x]) => `${k} 교사 ${x}`), ...(v.def ? [`그 외 일반 교사 ${v.def}`] : []), ...Object.entries(v.stw).map(([k, x]) => `${k} ${x}`)].join(" · ") + " (숫자가 작을수록 먼저)",
+        fmt:v => [...Object.entries(v.gw).map(([k, x]) => `${k} 교사 ${UW(x)}점`), ...(v.def ? [`그 외 일반 교사 ${UW(v.def)}점`] : []), ...Object.entries(v.stw).map(([k, x]) => `${k} ${UW(x)}점`)].join(" · ") + " (우선점수: 높을수록 먼저)",
         cur:w => ({gw:Object.fromEntries(Object.entries(w.stage2.gradeWeights || {}).map(([k, x]) => [k, Number(x)])), stw:Object.fromEntries(w.statuses.filter(s => s.w2 != null && s.w2 !== "" && (s.value === "복직" || s.value === "유예")).map(s => [s.value, Number(s.w2)])), def:Number(w.stage2.defaultWeight)}),
         apply:w => { w.stage2.gradeWeights = clone(gw); if (def) w.stage2.defaultWeight = def; Object.entries(stw).forEach(([k, x]) => { const s = w.statuses.find(y => y.value === k); if (s) s.w2 = x; }); }});
-      C("info", "업무 배정 순서는 규정 문장의 나열 순서대로 10·20·30… 숫자를 붙인 것입니다(간격은 임의). 일반 교사(위에 없는 학년)는 학년 교사 바로 뒤로 두었습니다. 규정의 뜻과 다르면 [순위 규칙 양식]에서 고치세요.", seqU);
+      C("info", "업무 배정 순서는 규정 문장의 나열 순서대로 90·80·70… 우선점수를 붙인 것입니다(간격은 임의). 일반 교사(위에 없는 학년)는 학년 교사 바로 뒤로 두었습니다. 규정의 뜻과 다르면 [순위 규칙 양식]에서 고치세요.", seqU);
     }
     if (transfer) C("info", "‘전입 교사’는 앱에 별도 구분이 없어 일반 교사와 같게 처리됩니다. 전입 교사를 뒤로 보내야 하면 [순위 규칙 양식]에서 순서를 조정하세요.", seqU);
     unknown.forEach(tk => C("info", `업무 배정 순서에 있는 ‘${tk}’는 이 앱에서 자동으로 구분되지 않습니다. 필요하면 우대 체크나 순서 조정(▲▼)으로 반영하세요.`, seqU));
@@ -1974,7 +1982,7 @@ async function applyAuto(doApply){
   if (sel.some(it => it.key === "gradeRules" || it.key === "dutyRules") && ((state && state.teachers) || []).some(t => (t.gradePriorities || []).length || (t.dutyPriorities || []).length) &&
       !confirm("우대 항목을 바꾸면 이미 체크한 우대(약칭)가 새 항목과 맞지 않을 수 있습니다.\n적용 뒤 [명단·우대] 탭에서 우대 체크를 다시 확인해야 합니다.\n계속할까요?")) return;
   sel.forEach(it => { try { it.apply(WZ); } catch(e) {} });
-  renderWiz(); const ok = previewWiz();
+  WZ.pending = true; renderWiz(); openWizAdv(); const ok = previewWiz();
   const pv = $("wz-preview"); if (pv && pv.scrollIntoView) pv.scrollIntoView({behavior:"smooth", block:"center"});
   if (doApply && ok) await applyWiz();
   else if (doApply && !ok) alert("고쳐야 할 항목이 있어 적용하지 않았습니다. 미리보기 영역의 안내를 확인하세요.");
@@ -2442,6 +2450,7 @@ function renderRegHits(){
 /* ---------- 규정 마법사: 설정 양식 ---------- */
 const TB_FIELDS = {score:"점수", schoolCar:"본교 경력", totalCar:"교육 총경력"};
 const numOrNull = v => (v == null || String(v).trim() === "") ? null : Number(v);
+const fromUW = v => { const x = numOrNull(v); return x == null ? null : (isNaN(x) ? x : Math.round((100 - x) * 100) / 100); };   // 화면의 우선점수 → 내부 가중치
 const splitList = s => String(s || "").split(/[\n,]/).map(x => x.trim()).filter(Boolean);
 function parseKV(s){
   const o = {}; String(s || "").split(/\n/).forEach(l => { const m = l.split(/[:=]/); if (m.length >= 2 && m[0].trim()) o[m[0].trim()] = m.slice(1).join(":").trim(); });
@@ -2461,8 +2470,8 @@ function renderWiz(){
     `<tr><td><input class="wz-v" value="${esc(s.value)}" ${s.value === "X" ? "readonly" : ""} style="width:96px"></td>` +
     `<td><input class="wz-l" value="${esc(s.label)}" style="width:180px"></td>` +
     `<td><select class="wz-t">${W.tiers.map((t, k) => `<option value="${k}" ${k === s.tier ? "selected" : ""}>${k + 1}. ${esc(t)}</option>`).join("")}</select></td>` +
-    `<td><input class="wz-w1" type="number" value="${n(s.w1)}" style="width:62px"></td>` +
-    `<td><input class="wz-w2" type="number" value="${n(s.w2)}" style="width:62px"></td>` +
+    `<td><input class="wz-w1" type="number" value="${n(UW(s.w1))}" style="width:62px"></td>` +
+    `<td><input class="wz-w2" type="number" value="${n(UW(s.w2))}" style="width:62px"></td>` +
     `<td><input type="checkbox" class="wz-xg" ${s.excludeGrade ? "checked" : ""}></td>` +
     `<td><input type="checkbox" class="wz-xd" ${s.excludeDuty ? "checked" : ""}></td>` +
     `<td><input class="wz-xl" value="${esc(s.excludedLabel || "")}" style="width:110px"></td>` +
@@ -2476,15 +2485,15 @@ function renderWiz(){
     `<h5>① 순위 묶음 <small>(위 → 아래 순서로 높은 순위)</small></h5><p class="note">위 묶음은 점수·우대와 상관없이 항상 아래 묶음보다 앞섭니다. (예: 본교에 남는 교사 → 일반전보내신 → 휴직 → 만기)</p>` +
     W.tiers.map((t, k) => `<div class="row"><b>${k + 1}.</b><input class="inp wz-tier" value="${esc(t)}" style="flex:1;min-width:160px"><button class="btn sm ghost" onclick="wzDelTier(${k})">삭제</button></div>`).join("") +
     `<div class="btns"><button class="btn sm ghost" onclick="wzAddTier()">➕ 묶음 추가</button></div>` +
-    `<h5>② 교원 구분 <small>(점수 입력 화면의 선택지)</small></h5><p class="note">'가중치'는 숫자가 작을수록 먼저입니다(비워 두면 아래 ④의 기본값). '제외'를 체크하면 그 구분은 해당 단계에서 자동으로 제외 표기됩니다. '점수 반감'은 6개월 이상 휴직처럼 당해 학년점수의 1/2을 빼는 구분에 체크합니다.</p>` +
-    `<div class="tw"><table class="wz-st"><thead><tr><th>코드</th><th>표시 이름</th><th>순위 묶음</th><th>1단계<br>가중치</th><th>2단계<br>가중치</th><th>학년<br>제외</th><th>업무<br>제외</th><th>제외 표기</th><th>점수<br>반감</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    `<h5>② 교원 구분 <small>(점수 입력 화면의 선택지)</small></h5><p class="note"><b>우선점수는 높을수록 먼저</b> 배정됩니다(비우면 ④의 기본점수). '제외'를 체크하면 그 단계에서 빠집니다. '점수 반감'은 휴직처럼 당해 학년점수를 절반만 빼는 구분입니다.</p>` +
+    `<div class="tw"><table class="wz-st"><thead><tr><th>코드</th><th>표시 이름</th><th>순위 묶음</th><th>1단계<br>우선점수</th><th>2단계<br>우선점수</th><th>학년<br>제외</th><th>업무<br>제외</th><th>제외 표기</th><th>점수<br>반감</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` +
     `<div class="btns"><button class="btn sm ghost" onclick="wzAddStatus()">➕ 구분 추가</button></div>` +
     `<h5>③ 부장 희망 선택지</h5><p class="note">한 줄에 하나. 이름에 '부장'이 들어가야 하며, '5학년부장'처럼 학년이 들어 있으면 1단계에서 그 학년으로 자동 배정됩니다.</p>` +
     `<textarea id="wz-head" class="ta" rows="3">${esc(W.headOptions.join("\n"))}</textarea>` +
-    `<h5>④ 순서 가중치 <small>(숫자가 작을수록 먼저)</small></h5>` +
-    `<div class="row"><b>1단계(학년)</b> 부장 희망 <input id="wz-h1" type="number" class="inp" style="width:80px" value="${n(W.stage1.headWeight)}"> 기본 <input id="wz-d1" type="number" class="inp" style="width:80px" value="${n(W.stage1.defaultWeight)}"></div>` +
-    `<div class="row"><b>2단계(업무)</b> 부장 희망 <input id="wz-h2" type="number" class="inp" style="width:80px" value="${n(W.stage2.headWeight)}"> 기본 <input id="wz-d2" type="number" class="inp" style="width:80px" value="${n(W.stage2.defaultWeight)}"></div>` +
-    `<div class="fg" style="margin-top:8px"><label>2단계 순서를 학년별로 다르게 할 때 (한 줄에 하나, 예: 5학년:30)</label><textarea id="wz-gw" class="ta" rows="3">${esc(Object.entries(W.stage2.gradeWeights || {}).map(([k, v]) => k + ":" + v).join("\n"))}</textarea></div>` +
+    `<h5>④ 우선점수 <small>(높을수록 먼저 · 일반 교사는 기본 점수)</small></h5>` +
+    `<div class="row"><b>1단계(학년)</b> 부장 희망 <input id="wz-h1" type="number" class="inp" style="width:80px" value="${n(UW(W.stage1.headWeight))}"> 기본 <input id="wz-d1" type="number" class="inp" style="width:80px" value="${n(UW(W.stage1.defaultWeight))}"></div>` +
+    `<div class="row"><b>2단계(업무)</b> 부장 희망 <input id="wz-h2" type="number" class="inp" style="width:80px" value="${n(UW(W.stage2.headWeight))}"> 기본 <input id="wz-d2" type="number" class="inp" style="width:80px" value="${n(UW(W.stage2.defaultWeight))}"></div>` +
+    `<div class="fg" style="margin-top:8px"><label>2단계에서 학년별로 다르게 할 때 우선점수 (한 줄에 하나, 예: 5학년:70)</label><textarea id="wz-gw" class="ta" rows="3">${esc(Object.entries(W.stage2.gradeWeights || {}).map(([k, v]) => k + ":" + UW(v)).join("\n"))}</textarea></div>` +
     `<h5>⑤ 같은 순위일 때(동점) 비교 순서</h5>${tbs}` +
     `<h5>⑥ 휴직 반영 선택지 <small>(점수 반감 구분에서 '당해 학년점수'로 고르는 목록)</small></h5><p class="note">한 줄에 하나: 점수=이름 (예: 3=2~4학년 (3점))</p>` +
     `<textarea id="wz-leave" class="ta" rows="3">${esc(W.leaveOptions.map(o => o.v + "=" + o.label).join("\n"))}</textarea>` +
@@ -2498,7 +2507,7 @@ function syncWiz(){
   W.tiers = [...document.querySelectorAll("#wz-form .wz-tier")].map(i => i.value.trim() || "묶음");
   W.statuses = [...document.querySelectorAll("#wz-form .wz-st tbody tr")].map(r => {
     const s = {value:q(".wz-v", r).value.trim(), label:q(".wz-l", r).value.trim(), tier:parseInt(q(".wz-t", r).value) || 0};
-    const w1 = numOrNull(q(".wz-w1", r).value), w2 = numOrNull(q(".wz-w2", r).value);
+    const w1 = fromUW(q(".wz-w1", r).value), w2 = fromUW(q(".wz-w2", r).value);
     if (w1 != null) s.w1 = w1; if (w2 != null) s.w2 = w2;
     if (q(".wz-xg", r).checked) s.excludeGrade = true;
     if (q(".wz-xd", r).checked) s.excludeDuty = true;
@@ -2507,27 +2516,29 @@ function syncWiz(){
     return s;
   });
   W.headOptions = splitList($("wz-head").value);
-  W.stage1 = {headWeight:numOrNull($("wz-h1").value), defaultWeight:numOrNull($("wz-d1").value)};
-  W.stage2 = {headWeight:numOrNull($("wz-h2").value), defaultWeight:numOrNull($("wz-d2").value), gradeWeights:parseKV($("wz-gw").value)};
+  W.stage1 = {headWeight:fromUW($("wz-h1").value), defaultWeight:fromUW($("wz-d1").value)};
+  const gwv = parseKV($("wz-gw").value); Object.keys(gwv).forEach(k => { const x = fromUW(gwv[k]); gwv[k] = (x == null || isNaN(x)) ? gwv[k] : x; });
+  W.stage2 = {headWeight:fromUW($("wz-h2").value), defaultWeight:fromUW($("wz-d2").value), gradeWeights:gwv};
   const tbf = [...document.querySelectorAll("#wz-form .wz-tbf")], tbd = [...document.querySelectorAll("#wz-form .wz-tbd")];
   W.tieBreakers = tbf.map((s, i) => s.value ? {f:s.value, dir:tbd[i].value} : null).filter(Boolean);
   W.leaveOptions = parseLeave($("wz-leave").value);
   W.scoreGuide = $("wz-guide").value;
 }
-function wzAddTier(){ syncWiz(); WZ.tiers.push("새 묶음"); renderWiz(); }
+function wzAddTier(){ syncWiz(); WZ.tiers.push("새 묶음"); renderWiz(); wzAutoSave(); }
 function wzDelTier(k){
   syncWiz(); if (WZ.tiers.length <= 1) return alert("순위 묶음은 최소 1개가 필요합니다.");
+  if (!confirm("이 순위 묶음을 삭제할까요? (이 묶음의 구분은 바로 위 묶음으로 옮겨집니다)")) return;
   WZ.tiers.splice(k, 1);
   WZ.statuses.forEach(s => { if (s.tier === k) s.tier = Math.max(0, k - 1); else if (s.tier > k) s.tier--; });
-  renderWiz();
+  renderWiz(); wzAutoSave();
 }
-function wzAddStatus(){ syncWiz(); WZ.statuses.push({value:"새구분" + (WZ.statuses.length + 1), label:"새 구분", tier:0}); renderWiz(); }
-function wzDelStatus(i){ syncWiz(); WZ.statuses.splice(i, 1); renderWiz(); }
+function wzAddStatus(){ syncWiz(); WZ.statuses.push({value:"새구분" + (WZ.statuses.length + 1), label:"새 구분", tier:0}); renderWiz(); wzAutoSave(); }
+function wzDelStatus(i){ syncWiz(); if (!confirm("이 교원 구분을 삭제할까요?")) return; WZ.statuses.splice(i, 1); renderWiz(); wzAutoSave(); }
 function loadWizPreset(){
   const k = $("wz-preset").value; if (!k) return;
   if (!confirm("현재 양식의 내용이 선택한 템플릿 값으로 바뀝니다. (적용 버튼을 누르기 전에는 학교 설정이 바뀌지 않아요)")) return;
-  const p = PRESETS[k]; WZ = wzFromCfg(p.cfg); WZ.priorityRules = p.rules ? clone(p.rules) : null; WZ.name = META.name;
-  renderWiz();
+  const p = PRESETS[k]; WZ = wzFromCfg(p.cfg); WZ.priorityRules = p.rules ? clone(p.rules) : null; WZ.name = META.name; WZ.pending = true;
+  renderWiz(); wzStatus("ℹ️ 불러온 내용은 [✅ 규칙 적용]을 눌러야 저장됩니다.");
 }
 
 /* ---------- 규정 마법사: 검증 · 미리보기 · 적용 ---------- */
@@ -2649,8 +2660,8 @@ function importWizJson(){
   let o; try { o = JSON.parse(raw.slice(a, b + 1)); } catch(e) { box.innerHTML = "⚠️ JSON 형식 오류: " + esc(e.message); return; }
   const v = validateCfg(looseNorm(o));
   if (v.errors.length) { box.innerHTML = `<b style="color:#c62828">⚠️ 고쳐야 할 항목 (불러오지 않았습니다)</b><br>` + v.errors.map(esc).join("<br>"); return; }
-  WZ = wzFromCfg(v.cfg); WZ.priorityRules = v.rules; WZ.name = META.name;
-  renderWiz();
+  WZ = wzFromCfg(v.cfg); WZ.priorityRules = v.rules; WZ.name = META.name; WZ.pending = true;
+  renderWiz(); openWizAdv(); wzStatus("ℹ️ 불러온 내용은 [✅ 규칙 적용]을 눌러야 저장됩니다.");
   const notes = Array.isArray(o.notes) ? o.notes : [], unc = Array.isArray(o.uncertain) ? o.uncertain : [];
   box.innerHTML = `✅ 양식에 불러왔습니다. <b>아직 적용 전입니다.</b> 아래 양식을 규정과 하나씩 대조하세요.` +
     (v.warnings.length ? `<br>⚠️ ${v.warnings.map(esc).join("<br>⚠️ ")}` : "") +
@@ -2698,7 +2709,8 @@ async function applyWiz(){
   if (WZ.name && WZ.name !== META.name) await R("meta").update({name:WZ.name});
   await resortAndSave(v.rules ? {priorityRules:clone(v.rules)} : {});
   await log("[관리자] 규정 설정 적용" + (upd.label ? `: ${upd.label}` : ""));
-  fillInputControls(); renderAdmin();
+  WZ.pending = false; fillInputControls(); renderAdmin();
+  wzStatus("✅ 저장됨 " + nowHM());
   alert("✅ 규정 설정을 적용했습니다.");
 }
 
@@ -2710,13 +2722,78 @@ function fillSecurity(){
   $("sc-notice").value = c.privacyNotice; $("sc-keep").value = c.retentionDays;
   $("sc-oldpw-wrap").classList.toggle("hide", isCreator);
 }
-async function saveAccess(){
-  const keep = parseInt($("sc-keep").value);
-  if (!(keep >= 0 && keep <= 3650)) return alert("보관 기간은 0~3650일로 입력하세요. (0 = 자동 삭제 안 함)");
+async function saveAccess(silent){
+  const keep = parseInt($("sc-keep").value), st = $("sc-save-st");
+  if (!(keep >= 0 && keep <= 3650)) { const m = "보관 기간은 0~3650일로 입력하세요. (0 = 자동 삭제 안 함)"; if (silent === true) { st.style.color = "#c62828"; st.textContent = "⚠️ 저장 안 됨: " + m; return; } return alert(m); }
   await R("config").update({access:{selfInput:$("sc-self").checked, requirePin:$("sc-pin").checked, scoreVisibility:$("sc-vis").value}, privacyNotice:$("sc-notice").value, retentionDays:keep});
   log("[관리자] 접근·개인정보 설정 변경");
-  alert("저장했습니다.");
+  st.style.color = "#15803d"; st.textContent = "✅ 저장됨 " + nowHM();
+  if (silent !== true) alert("저장했습니다.");
 }
+let _accT = null;
+function bindAdminAutosave(){
+  const sc = $("sec-card"), wf = $("wz-form");
+  if (sc && !sc._auto) {
+    sc._auto = true;
+    sc.addEventListener("change", e => {
+      const id = e.target && e.target.id;
+      if (!["sc-self", "sc-pin", "sc-vis", "sc-notice", "sc-keep"].includes(id)) return;
+      if (id === "sc-pin" && e.target.checked && !confirm("PIN을 켜면, PIN을 받지 못한 선생님은 입장할 수 없습니다.\n먼저 아래 [PIN 발급]으로 발급해 나눠 주셨나요? 켤까요?")) { e.target.checked = false; return; }
+      clearTimeout(_accT); _accT = setTimeout(() => saveAccess(true), 400);
+    });
+  }
+  if (wf && !wf._auto) {
+    wf._auto = true;
+    wf.addEventListener("change", () => wzAutoSave());
+  }
+}
+const nowHM = () => new Date().toLocaleTimeString("ko-KR", {hour:"2-digit", minute:"2-digit"});
+function wzStatus(msg, bad){ const e = $("wz-save-st"); if (!e) return; e.style.color = bad ? "#c62828" : msg.startsWith("✅") ? "#15803d" : "#555"; e.innerHTML = msg; }
+function openWizAdv(){ const d = $("wz-adv"); if (d) d.open = true; }
+let _wzT = null, _lastRuleBackup = 0;
+function wzAutoSave(){
+  clearTimeout(_wzT); _wzT = setTimeout(wzAutoSaveNow, 700);
+}
+async function wzAutoSaveNow(){
+  if (!WZ || !$("wz-name")) return;
+  if (WZ.pending) return wzStatus("ℹ️ 불러온 내용은 [✅ 규칙 적용]을 눌러야 저장됩니다.");
+  syncWiz();
+  const v = validateCfg(WZ);
+  if (v.errors.length) return wzStatus("⚠️ <b>저장 안 됨</b> — " + v.errors.map(esc).join(" / "), true);
+  if (state && state.stage > 0) return wzStatus("ℹ️ 배정이 진행 중이라 자동 저장하지 않습니다. 바꾸려면 [✅ 규칙 적용]을 누르세요.");
+  const upd = clone(v.cfg), cur = JSON.stringify(normCfg(CONFIG || {}));
+  const nw = JSON.stringify(normCfg({...(CONFIG || {}), ...upd}));
+  if (cur === nw && (!WZ.name || WZ.name === META.name)) return wzStatus("✅ 저장됨 " + nowHM());
+  if (Date.now() - _lastRuleBackup > 5 * 60 * 1000) { _lastRuleBackup = Date.now(); await backupNow("규정 변경 전(자동)"); }
+  await R("config").update(upd);
+  setConfig({...(CONFIG || {}), ...upd});
+  if (WZ.name && WZ.name !== META.name) await R("meta").update({name:WZ.name});
+  await resortAndSave({});
+  log("[관리자] 규정 설정 자동 저장" + (upd.label ? `: ${upd.label}` : ""));
+  fillInputControls();
+  wzStatus("✅ 자동 저장됨 " + nowHM());
+}
+
+/* ---------- 저장 표시: 관리자가 바꾼 내용이 서버에 저장되는 순간 화면 아래에 알려 줌 ---------- */
+let _pillT = null, _pend = 0;
+function pill(txt, kind){
+  let e = $("save-pill"); if (!e) { e = document.createElement("div"); e.id = "save-pill"; document.body.appendChild(e); }
+  e.className = "save-pill " + (kind || ""); e.textContent = txt; e.style.display = "block";
+  clearTimeout(_pillT); if (kind !== "bad") _pillT = setTimeout(() => { e.style.display = "none"; }, 2600);
+}
+function trackSave(pr){
+  if (!isAdmin || !pr || typeof pr.then !== "function") return;
+  const open = $("admin") && $("admin").style.display === "block"; if (!open) return;
+  _pend++; pill("💾 저장 중…", "ing");
+  pr.then(() => { _pend--; if (_pend <= 0) { _pend = 0; pill("✅ 자동 저장됨 " + nowHM(), "ok"); } },
+          err => { _pend--; pill("❌ 저장하지 못했습니다: " + ((err && (err.code === "PERMISSION_DENIED" ? "권한이 없습니다(관리자 로그인을 확인하세요)" : err.message)) || "인터넷 연결을 확인하세요"), "bad"); });
+}
+(function patchRefs(){
+  try {
+    const o = db.ref.bind(db);
+    db.ref = function(){ const r = o.apply(null, arguments); ["set", "update", "remove"].forEach(m => { const f = r[m]; if (typeof f === "function") r[m] = function(){ const pr = f.apply(this, arguments); try { trackSave(pr); } catch(e) {} return pr; }; }); return r; };
+  } catch(e) {}
+})();
 async function changeAdminPw(){
   const u = auth.currentUser;
   if (!u || u.isAnonymous || isCreator) return alert("이 학교 인사담당자 계정으로 로그인했을 때만 바꿀 수 있습니다. (제작자는 제작자 콘솔에서 [비밀번호 재발급])");
@@ -2841,7 +2918,7 @@ function bulkDuties(){
 function openAdminUI(){
   purgeOld();
   setupAdminTabs();
-  WZ = wzFromCfg(); renderWiz(); renderRegTags(); renderRegHits(); fillSecurity(); renderAdmin();
+  WZ = wzFromCfg(); renderWiz(); renderRegTags(); renderRegHits(); fillSecurity(); renderAdmin(); bindAdminAutosave();
   $("wz-preset").innerHTML = '<option value="">불러올 템플릿 선택…</option>' + Object.entries(PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("");
   $("fb-rules").value = FB_RULES;
 }
@@ -2855,7 +2932,7 @@ function openAdminUI(){
 
 
 /* ---------- 업무분장표 → 업무 목록 자동 만들기 ---------- */
-let DI = {rows:[], col:0, names:[]};
+let DI = {rows:[], col:0, names:[], items:[], fromPdf:false, hdrFound:false};
 function diParseRows(text){
   const lines = text.replace(/\r/g, "").split("\n").filter(l => l.trim());
   const tab = lines.some(l => l.includes("\t"));
@@ -2866,43 +2943,103 @@ function diParseRows(text){
 function diCleanName(s){
   return s.replace(/^[\s·•\-▪●■•]*(?:\d{1,3}[.)\]]|[①-⑳]|\(\d{1,3}\))?\s*/, "").replace(/\s+/g, " ").trim();
 }
+/* PDF에서 읽은 글자 조각(x·y 위치 포함)을 표의 줄·칸으로 되살림: 같은 높이는 한 줄, 간격이 넓으면 칸 구분(탭) */
+function diJoinItems(items){
+  const its = items.filter(i => i && i.str && i.str.trim() !== "").map(i => ({s:i.str, x:+i.x || 0, y:+i.y || 0, w:+i.w || 0, h:+i.h || 10}));
+  its.sort((p, q) => q.y - p.y || p.x - q.x);
+  const rows = [];
+  its.forEach(it => { const r = rows[rows.length - 1]; if (r && Math.abs(r.y - it.y) <= Math.max(2.5, it.h * 0.45)) r.items.push(it); else rows.push({y:it.y, items:[it]}); });
+  return rows.map(r => {
+    r.items.sort((p, q) => p.x - q.x);
+    let line = "";
+    r.items.forEach((it, k) => {
+      if (k) { const p = r.items[k - 1], gap = it.x - (p.x + p.w), em = Math.max(6, Math.min(p.h, it.h)); line += gap < em * 0.15 ? "" : gap < em * 0.9 ? " " : "\t"; }
+      line += it.s.trim();
+    });
+    return line;
+  }).filter(l => l.trim());
+}
+const DI_KW = /(업무|담당|운영|관리|지도|계획|편성|평가|교육|연수|행사|기획|조정|협의|위원|상담|돌봄|방과\s*후|급식|안전|보건|도서|정보|방송|과학|체육|예술|음악|미술|영어|수학|사회|국어|특수|영재|다문화|인성|생활|학적|장학|통계|공문|문서|나이스|NEIS|에듀파인|스마트|학교폭력|학부모|자치|환경|시설|재산|물품|예산|회계|행정|서무|총무|홍보|독서|논술|진로|체험|수련|수학여행|졸업|입학|학생회|동아리|특기|적성|수영|생존|성교육|성폭력|아동학대|인권|양성평등|저작권|민원|기록|연구|시범|혁신|디지털|코딩|소프트웨어|원격|메이커|기자재|실험|실습|컴퓨터|전산|네트워크|보안|개인정보|방범|청소|미화|에너지|급수|영양|위생|건강|체력|PAPS|운동부|스포츠|봉사|어린이회|기초학력|늘봄|복지|통합|한국어|문해|공개수업|심의|자문|공모|대회|축제|발표|전시|캠프|현장학습|체험학습|학습|부장|사서|실무|SW|AI|ICT|홈페이지|누리집|웹|방과|총괄)/i;
+const DI_HEAD = new Set("구분 성명 이름 직위 직급 학년 반 학급 학년반 담당 담당자 담당업무 업무 업무명 비고 내선 연락처 전화 번호 순 연번 순번 no 계 합계 소계 교사 교감 교장 담임 전담 기간제 보직 부서 부서명 교사명 직책 담당교사 성별 주요업무 세부업무 업무내용 담임교사 학년부 비담임 학교 이상 이하 역할 맡은일 업무분담 분담 일 담당부서 소속 학년담임 교과".split(" "));
+const DI_SUR = "김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구나민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예경봉사부가갈";
+/* 한 줄을 ['duty'(업무로 보임) | 'unsure'(확실하지 않음) | 'skip'(이름·번호·제목 등), 이유]로 나눔 */
+function diClass(n, cnt){
+  const t = String(n || "").replace(/\*+$/, "").trim(), core = t.replace(/^\([^)]*\)\s*/, "");
+  if (t.length < 2) return ["skip", "너무 짧음"];
+  if (t.length > 40) return ["skip", "너무 긴 문장"];
+  if (/^[\d\s.,:;\-–—~·/()\[\]]+$/.test(t)) return ["skip", "숫자·기호"];
+  if (/^\d+\s*(쪽|페이지|p|면)$/i.test(t) || /^[-–—]\s*\d+\s*[-–—]$/.test(t)) return ["skip", "쪽 번호"];
+  if (/학년도|분장표|분장\s*현황|조직도|편성표|\d{4}\s*[.년]/.test(t)) return ["skip", "제목·날짜"];
+  if (DI_HEAD.has(t.replace(/\s/g, "").toLowerCase())) return ["skip", "표 머리말"];
+  if (/@|https?:|www\.|\d{2,4}-\d{3,4}-\d{4}|내선\s*\d+|☎|\bTel\b/i.test(t)) return ["skip", "연락처"];
+  if (/^이하\s*여백|^[-–—\s]*끝[-–—\s]*$/.test(t)) return ["skip", "끝 표시"];
+  if (/^\d{1,2}\s*학년(\s*\d{1,2}\s*반)?(\s*담임)?(\s*교사)?$|^\d{1,2}\s*[-–]\s*\d{1,2}$/.test(t)) return ["skip", "학년·반"];
+  const kw = DI_KW.test(core);
+  { const m = t.match(/^(\S+)\s+(부장|교사|교감|교장|주무관|실무사|강사|담임)\s+([가-힣]{2,4})$/); if (m && !DI_KW.test(m[3])) return ["skip", "부서·직위·이름 줄"]; }
+  if (/^[가-힣]{2,3}$/.test(t) && DI_SUR.includes(t[0]) && !kw) return ["skip", "사람 이름"];
+  if (/^[가-힣]{2,4}\s*(교사|선생님?|교감|교장|강사|실무사|주무관|담임)$/.test(t)) return ["skip", "사람 이름"];
+  if (cnt >= 3 && !kw) return ["skip", "여러 번 반복되는 글(머리글·바닥글)"];
+  if (/(한다|합니다|입니다|함|됨)\.?$/.test(t) && t.length > 16) return ["unsure", "설명 문장 같음"];
+  if (kw || (/^\(.+\)/.test(t) && core.length >= 2)) return ["duty", ""];
+  return ["unsure", "업무 이름인지 확실하지 않음"];
+}
+function diCells(v){ return String(v || "").split(/[,，、;；]/).map(diCleanName).filter(Boolean); }
+function diBuild(){
+  const rows = DI.rows, from = DI.hdr != null && DI.hdr >= 0 ? DI.hdr + 1 : 0, cnt = new Map();
+  rows.forEach((r, i) => { if (i >= from) diCells(r[DI.col]).forEach(x => cnt.set(x, (cnt.get(x) || 0) + 1)); });
+  const seen = new Set(), items = [], trust = !DI.fromPdf && (DI.width <= 1 || DI.hdrFound);
+  rows.forEach((r, i) => {
+    if (i < from) return;
+    diCells(r[DI.col]).forEach(n => {
+      const key = n.replace(/\*+$/, ""); if (seen.has(key)) return; seen.add(key);
+      let [k, why] = diClass(n, cnt.get(n) || 1);
+      if (k === "unsure" && trust && why.startsWith("업무 이름")) k = "duty";   // 직접 붙여넣은 목록·머리말로 찾은 업무 열은 믿음
+      items.push({n, k, why});
+    });
+  });
+  DI.items = items; DI.names = items.filter(x => x.k !== "skip").map(x => x.n);
+}
 function diAnalyze(){
   const text = $("di-text").value, rows = diParseRows(text);
   const width = Math.max(0, ...rows.map(r => r.length));
   let hdr = -1, col = -1;
-  for (let i = 0; i < Math.min(6, rows.length) && col < 0; i++) rows[i].forEach((c, j) => { if (col < 0 && /^(업무명?|담당\s*업무|분장\s*업무|업무\s*내용|업무\s*분장)$/.test(c.replace(/\s/g, ""))) { col = j; hdr = i; } });
-  if (col < 0 && width > 1) { // 머리말이 없으면 글자가 가장 긴(이름·숫자가 아닌) 열
-    let best = -1;
-    for (let j = 0; j < width; j++) { const v = rows.map(r => r[j] || "").filter(x => x && !/^[\d.\s]+$/.test(x)); const sc = v.length ? v.reduce((a, b) => a + b.length, 0) / v.length * Math.min(v.length, 10) : 0; if (sc > best) { best = sc; col = j; } }
+  for (let i = 0; i < Math.min(6, rows.length) && col < 0; i++) rows[i].forEach((c, j) => { if (col < 0 && /^(업무명?|(담당|분장|주요|세부|맡은)\s*업무(명|내용)?|업무\s*(내용|분장|명칭))$/.test(c.replace(/\s/g, "")) && !/분장표/.test(c)) { col = j; hdr = i; } });
+  const hdrFound = col >= 0;
+  if (col < 0 && width > 1) { // 머리말이 없으면 '업무로 보이는 칸'이 가장 많은 열
+    let best = -Infinity;
+    for (let j = 0; j < width; j++) {
+      let sc = 0; rows.forEach(r => diCells(r[j]).forEach(x => { const k = diClass(x, 1)[0]; sc += k === "duty" ? 3 : k === "unsure" ? 1 : -1; }));
+      if (sc > best) { best = sc; col = j; }
+    }
   }
   if (col < 0) col = 0;
-  DI = {rows, col, hdr, width};
+  DI = {rows, col, hdr, width, fromPdf:DI.fromPdf && text === DI.pdfText, pdfText:DI.pdfText, hdrFound, items:[], names:[]};
   diRender();
 }
 function diColumnPick(){ DI.col = +$("di-col").value; diRender(true); }
 function diRender(keepCol){
   const box = $("di-preview"); if (!DI.rows || !DI.rows.length) { box.innerHTML = ""; return; }
+  diBuild();
   let h = "";
   if (DI.width > 1) {
     h += `<div class="row" style="margin:6px 0"><label style="font-size:.85rem;font-weight:700">업무 이름이 들어 있는 열:</label><select id="di-col" class="inp" onchange="diColumnPick()">` +
       Array.from({length:DI.width}, (_, j) => `<option value="${j}"${j === DI.col ? " selected" : ""}>${j + 1}열 — ${esc((DI.rows.slice(DI.hdr >= 0 ? DI.hdr : 0, 4).map(r => r[j] || "").filter(Boolean).join(" / ")).slice(0, 36))}</option>`).join("") + `</select></div>`;
   }
-  const seen = new Set(), names = [];
-  DI.rows.forEach((r, i) => {
-    if (i <= (DI.hdr == null ? -1 : DI.hdr)) return;
-    const n = diCleanName(r[DI.col] || ""); if (n.length < 2 || n.length > 40 || /^[\d.\s]+$/.test(n) || seen.has(n)) return; seen.add(n); names.push(n);
-  });
-  DI.names = names;
-  const cur = new Set(getDuties().map(d => d.name));
-  h += `<p class="note" style="margin:6px 0">찾은 업무 <b>${names.length}개</b> — 틀린 것은 이름을 고치거나 체크를 해제하세요. 이름 앞에 <code>(전담)</code>을 붙이면 전담교사 업무, <code>(3,4담임)</code>은 3·4학년 담임 업무, 끝에 <code>*</code>를 붙이면 필수 업무입니다.</p>`;
-  h += `<div class="di-list">` + names.map((n, i) => `<div class="di-row"><input type="checkbox" checked data-i="${i}" class="di-chk"><input class="inp di-nm" data-i="${i}" value="${esc(n)}">${cur.has(n) ? '<small style="color:#888">이미 있음</small>' : ""}</div>`).join("") + `</div>`;
+  const cur = new Set(getDuties().map(d => d.name)), G = {duty:[], unsure:[], skip:[]};
+  DI.items.forEach((x, i) => G[x.k].push({...x, i}));
+  const row = (x, chk) => `<div class="di-row${x.k === "unsure" ? " di-unsure" : ""}"><input type="checkbox" ${chk ? "checked" : ""} data-i="${x.i}" class="di-chk"><input class="inp di-nm" data-i="${x.i}" value="${esc(x.n)}">${cur.has(x.n.replace(/\*+$/, "")) ? '<small style="color:#888">이미 있음</small>' : x.why ? `<small style="color:#92400e">${esc(x.why)}</small>` : ""}</div>`;
+  h += `<p class="note" style="margin:6px 0">업무로 보이는 것 <b>${G.duty.length}개</b>` + (G.unsure.length ? ` · 확실하지 않은 것 ${G.unsure.length}개` : "") + (G.skip.length ? ` · 제외한 줄 ${G.skip.length}개` : "") + `. 틀린 이름은 고치고, 아닌 것은 체크를 해제하세요. <small>이름 앞에 (전담)은 전담 업무, 끝에 *는 필수 업무입니다.</small></p>`;
+  if (!G.duty.length && !G.unsure.length) h += `<p class="note" style="color:#c62828">업무로 보이는 줄을 찾지 못했습니다. 위 열을 바꿔 보거나, 업무 이름만 한 줄에 하나씩 붙여넣어 주세요.</p>`;
+  h += `<div class="di-list">` + G.duty.map(x => row(x, true)).join("") + `</div>`;
+  if (G.unsure.length) h += `<details class="di-grp-d" ${G.duty.length ? "" : "open"}><summary class="di-grp">❓ 확실하지 않은 것 ${G.unsure.length}개 <small>(체크한 것만 반영)</small></summary><div class="di-list">` + G.unsure.map(x => row(x, false)).join("") + `</div></details>`;
+  if (G.skip.length) h += `<details class="di-grp-d"><summary class="di-grp">🚫 제외한 줄 ${G.skip.length}개 <small>(이름·번호·제목 등 · 잘못 뺐다면 체크)</small></summary><div class="di-list">` + G.skip.map(x => row(x, false)).join("") + `</div></details>`;
   h += `<div class="btns"><label class="chk"><input type="radio" name="di-mode" value="add" checked> 기존 목록에 추가</label><label class="chk"><input type="radio" name="di-mode" value="replace"> 기존 목록을 이 목록으로 교체</label>` +
-       `<button class="btn" onclick="diApply()">✅ 업무 목록에 반영</button></div>`;
+       `<button class="btn" onclick="diApply()">✅ 체크한 업무를 목록에 반영</button></div>`;
   box.innerHTML = h;
 }
 function diApply(){
   const picked = [...document.querySelectorAll("#di-preview .di-row")].filter(r => r.querySelector(".di-chk").checked).map(r => r.querySelector(".di-nm").value.trim()).filter(Boolean);
-  if (!picked.length) return alert("반영할 업무가 없습니다.");
+  if (!picked.length) return alert("반영할 업무가 없습니다. (체크된 업무가 없어요)");
   const replace = (document.querySelector('input[name="di-mode"]:checked') || {}).value === "replace";
   if (replace && state && state.stage === 2 && !confirm("2단계(업무 선택) 진행 중입니다. 업무 목록을 교체하면 이미 선택된 업무와 맞지 않을 수 있어요. 계속할까요?")) return;
   if (replace && !confirm(`기존 업무 목록을 지우고 ${picked.length}개로 교체합니다. 계속할까요?`)) return;
@@ -2921,7 +3058,7 @@ function diApply(){
 }
 async function diFile(file){
   if (!file) return; const st = $("di-status"); const ext = (file.name.split(".").pop() || "").toLowerCase();
-  st.textContent = "파일을 읽는 중…";
+  st.textContent = "파일을 읽는 중…"; let fromPdf = false;
   try {
     let text = "";
     if (ext === "csv" || ext === "txt" || ext === "tsv") {
@@ -2935,24 +3072,24 @@ async function diFile(file){
       if (!window.pdfjsLib) { await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }
       const doc = await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise, out = [];
       for (let p = 1; p <= Math.min(doc.numPages, 50); p++) {
-        const tc = await (await doc.getPage(p)).getTextContent(); let line = "", lastY = null;
-        tc.items.forEach(it => { const y = it.transform ? it.transform[5] : 0; if (lastY !== null && Math.abs(y - lastY) > 2) { out.push(line); line = ""; } line += it.str + (it.hasEOL ? "" : "\t"); lastY = y; });
-        out.push(line);
+        const tc = await (await doc.getPage(p)).getTextContent();
+        diJoinItems(tc.items.map(it => ({str:it.str, x:it.transform ? it.transform[4] : 0, y:it.transform ? it.transform[5] : 0, w:it.width, h:it.height || Math.abs(it.transform ? it.transform[3] : 10)}))).forEach(l => out.push(l));
       }
-      text = out.join("\n").replace(/\t+/g, "\t").replace(/\t$/gm, "");
+      text = out.join("\n"); fromPdf = true;
     } else { st.innerHTML = "⚠️ 이 파일 형식은 읽을 수 없습니다. <b>한글(hwp)·워드 파일은 표를 복사(Ctrl+C)해서 아래 칸에 붙여넣어 주세요.</b>"; return; }
     if (text.replace(/\s/g, "").length < 4) { st.textContent = "⚠️ 글자를 읽지 못했습니다. 표를 복사해서 아래 칸에 붙여넣어 주세요."; return; }
-    $("di-text").value = text; st.textContent = `✅ ${file.name} 을(를) 읽었습니다. 아래에서 확인하세요.`; diAnalyze();
+    $("di-text").value = text; DI.fromPdf = fromPdf; DI.pdfText = text;
+    st.textContent = `✅ ${file.name} 을(를) 읽었습니다. ` + (fromPdf ? "PDF는 표가 섞여 읽힐 수 있어 확실한 업무만 체크해 두었습니다. 아래에서 확인하세요." : "아래에서 확인하세요."); diAnalyze();
   } catch(e) { st.textContent = "⚠️ 파일을 읽지 못했습니다(" + (e.message || e) + "). 표를 복사해서 아래 칸에 붙여넣어 주세요."; }
 }
 
 /* ---------- 관리자 제어판: 탭으로 나누기 ---------- */
 const ADMIN_TABS = [
-  {id:"prep", label:"① 학교 준비", help:"<b>새 학년도 시작 전에 한 번만</b> 하세요. 규정(순위 방식) → 학년 정원 → 업무 목록 순서입니다. 업무분장표가 있으면 [업무분장표로 업무 목록 자동 만들기]를 쓰세요."},
-  {id:"people", label:"② 명단·우대", help:"교원 명단은 맨 위 [점수·경력 입력]에서 한 명씩 또는 [여러 명 한꺼번에]로 등록합니다. 여기서는 <b>배정우대 대상자</b>를 체크하고 순위를 확인한 뒤 최종 확인 체크를 합니다."},
-  {id:"run", label:"③ 진행", help:"<b>0단계(점수 입력) → ① 학년 배정 → ② 업무 배정</b> 순서로 버튼을 누릅니다. 시작 전에 자동 백업됩니다."},
-  {id:"fix", label:"④ 수정·복구", help:"이의제기·실수에 대응하는 곳입니다. 배정 수정, 백업 복원, 변경 기록을 볼 수 있습니다."},
-  {id:"sec", label:"⑤ 보안·설정", help:"비밀번호 변경, 점수 공개 범위, 개인정보 보관기간을 정합니다."}
+  {id:"prep", label:"① 학교 준비", help:"처음 한 번만: <b>규정 PDF 올리기 → 학년 정원 확인 → 업무 목록 확인</b> 순서로 하세요."},
+  {id:"people", label:"② 명단·우대", help:"선생님 명단을 등록하고 우대 대상자를 체크한 뒤, 순위를 확인하고 <b>최종 확인</b>에 체크하세요."},
+  {id:"run", label:"③ 진행", help:"<b>점수 입력 → ① 학년 배정 → ② 업무 배정</b> 순서로 누릅니다. 시작 전에 자동 백업됩니다."},
+  {id:"fix", label:"④ 수정·복구", help:"실수나 이의제기가 있을 때 배정을 고치거나 백업으로 되돌립니다."},
+  {id:"sec", label:"⑤ 보안·설정", help:"비밀번호와 점수 공개 범위를 정합니다. 바꾸면 자동으로 저장됩니다."}
 ];
 function adminTabOf(c){
   const t = c.textContent;
