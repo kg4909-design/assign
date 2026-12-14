@@ -2130,13 +2130,19 @@ function attachLogs(){
   });
   OFFS.push(() => lq.off("value"), () => bq.off("value"));
 }
-function backupNow(label){ return state ? R("backups").push({t:Date.now(), label, data:clone(state)}) : Promise.resolve(); }
+// 백업에는 명단·배정·정원·업무·우대(draft)와 함께 규정 설정(순위 묶음·우선점수 등)도 담음
+const RULE_KEYS = ["label", "tiers", "statuses", "stage1", "stage2", "tieBreakers", "headOptions", "leaveOptions", "scoreGuide"];
+function backupNow(label){
+  if (!state) return Promise.resolve();
+  const rules = {}; RULE_KEYS.forEach(k => { if (CONFIG && CONFIG[k] != null) rules[k] = clone(CONFIG[k]); });
+  return R("backups").push({t:Date.now(), label, data:clone(state), rules:Object.keys(rules).length ? rules : null});
+}
 function restoreBackup(k){
-  if (!confirm("이 백업 시점으로 전체 데이터를 되돌릴까요?\n(되돌리기 직전 상태는 자동 백업됩니다)")) return;
+  if (!confirm("이 백업 시점으로 되돌릴까요?\n· 명단·배정·정원·업무·우대와 규정 설정이 그 시점으로 돌아갑니다 (비밀번호·공개 범위 설정은 그대로)\n· 되돌리기 직전 상태는 자동 백업됩니다")) return;
   backupNow("복원 직전 자동").then(() => R("backups/" + k).once("value")).then(sn => {
     const v = sn.val(); if (!v) return alert("백업을 찾을 수 없습니다.");
-    log(`[관리자] 백업 복원: ${fmt(v.t)} ${v.label}`);
-    return R("draft").set(v.data);
+    log(`[관리자] 백업 복원: ${fmt(v.t)} ${v.label}${v.rules ? " (규정 설정 포함)" : ""}`);
+    return R("draft").set(v.data).then(() => v.rules ? R("config").update(v.rules).then(() => setConfig({...(CONFIG || {}), ...v.rules})) : null);
   });
 }
 async function purgeOld(){
@@ -2983,6 +2989,7 @@ function diClass(n, cnt){
   if (kw || (/^\(.+\)/.test(t) && core.length >= 2)) return ["duty", ""];
   return ["unsure", "업무 이름인지 확실하지 않음"];
 }
+const DI_STAFF = /행정실|행정직|주무관|실무원|실무사|공무직|영양사|영양교사|조리|사서|당직|배움터|지킴이|시설관리|청소|돌봄전담|교육복지사|상담사/;
 function diCells(v){ return String(v || "").split(/[,，、;；]/).map(diCleanName).filter(Boolean); }
 function diBuild(){
   const rows = DI.rows, from = DI.hdr != null && DI.hdr >= 0 ? DI.hdr + 1 : 0, cnt = new Map();
@@ -2990,9 +2997,11 @@ function diBuild(){
   const seen = new Set(), items = [], trust = !DI.fromPdf && (DI.width <= 1 || DI.hdrFound);
   rows.forEach((r, i) => {
     if (i < from) return;
+    const staff = DI_STAFF.test(r.filter((c, j) => j !== DI.col).join(" "));   // 같은 줄의 부서·직위 칸이 행정실·주무관 등이면 교사 업무가 아님
     diCells(r[DI.col]).forEach(n => {
       const key = n.replace(/\*+$/, ""); if (seen.has(key)) return; seen.add(key);
       let [k, why] = diClass(n, cnt.get(n) || 1);
+      if (staff && k !== "skip") { k = "skip"; why = "행정실·교육공무직 등 교사 외 업무 줄"; }
       if (k === "unsure" && trust && why.startsWith("업무 이름")) k = "duty";   // 직접 붙여넣은 목록·머리말로 찾은 업무 열은 믿음
       items.push({n, k, why});
     });
