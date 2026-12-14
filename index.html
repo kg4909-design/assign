@@ -1866,7 +1866,7 @@ function regParse(text){
     if (Object.keys(gw).length || Object.keys(stw).length) {
       const val = {gw, stw, def};
       I({key:"order2", title:"2단계(업무) 순서: 학년·복직·유예 교사", conf:"mid", ref:refOf(seqU), quote:seqU.t, val,
-        fmt:v => `${Object.entries(v.gw).map(([k, x]) => `${k} 교사 ${x}`).join(" · ")}${v.def ? ` · 그 외 일반 교사 ${v.def}` : ""}${Object.keys(v.stw).length ? " · " + Object.entries(v.stw).map(([k, x]) => `${k} ${x}`).join(" · ") : ""} (숫자가 작을수록 먼저)`,
+        fmt:v => [...Object.entries(v.gw).map(([k, x]) => `${k} 교사 ${x}`), ...(v.def ? [`그 외 일반 교사 ${v.def}`] : []), ...Object.entries(v.stw).map(([k, x]) => `${k} ${x}`)].join(" · ") + " (숫자가 작을수록 먼저)",
         cur:w => ({gw:Object.fromEntries(Object.entries(w.stage2.gradeWeights || {}).map(([k, x]) => [k, Number(x)])), stw:Object.fromEntries(w.statuses.filter(s => s.w2 != null && s.w2 !== "" && (s.value === "복직" || s.value === "유예")).map(s => [s.value, Number(s.w2)])), def:Number(w.stage2.defaultWeight)}),
         apply:w => { w.stage2.gradeWeights = clone(gw); if (def) w.stage2.defaultWeight = def; Object.entries(stw).forEach(([k, x]) => { const s = w.statuses.find(y => y.value === k); if (s) s.w2 = x; }); }});
       C("info", "업무 배정 순서는 규정 문장의 나열 순서대로 10·20·30… 숫자를 붙인 것입니다(간격은 임의). 일반 교사(위에 없는 학년)는 학년 교사 바로 뒤로 두었습니다. 규정의 뜻과 다르면 [순위 규칙 양식]에서 고치세요.", seqU);
