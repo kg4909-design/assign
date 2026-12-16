@@ -739,6 +739,7 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
   <div>
     <label for="user-select"><strong>👤 내 이름 선택 </strong></label>
     <select id="user-select"><option value="">-- 본인 성함 선택 --</option></select>
+    <label id="proxy-wrap" style="display:none;margin-left:10px;font-weight:700;color:#b45309;cursor:pointer"><input type="checkbox" id="proxy-chk" onchange="setProxy(this.checked)"> 🧑‍💼 대신 선택 모드 (관리자)</label>
   </div>
   <div id="stage-badge" style="font-weight:800"></div>
   <div id="turn-info" class="turn">연결 중...</div>
@@ -1555,7 +1556,7 @@ function chooseGrade(g){
     const lim = (state.gradeLimits || DEFAULT_GRADE_LIMITS)[g];
     if (t.filter(x => x.grade === g).length >= lim) return alert("그 사이 정원이 마감되었습니다. 다시 선택해 주세요.");
     t[idx] = {...t[idx], grade:g};
-    log(`${nm} → 학년 ${g}`);
+    log(`${nm} → 학년 ${g}${proxyTag()}`);
     R().update({["draft/teachers/" + idx + "/grade"]:g, "draft/currentTurn":nextTurn(t, 1, idx + 1)});
   });
 }
@@ -1572,7 +1573,7 @@ function chooseDuty(name){
     if (state.currentTurn !== idx || !t[idx] || t[idx].name !== nm || t[idx].duty) return alert("그 사이 순서가 바뀌었습니다. 화면을 확인해 주세요.");
     if (t.some(x => x.duty === name)) return alert("그 사이 다른 선생님이 선택한 업무입니다. 다시 선택해 주세요.");
     t[idx] = {...t[idx], duty:name};
-    log(`${nm} → 업무 ${name}`);
+    log(`${nm} → 업무 ${name}${proxyTag()}`);
     R().update({["draft/teachers/" + idx + "/duty"]:name, "draft/currentTurn":nextTurn(t, 2, idx + 1)});
   });
 }
@@ -1584,6 +1585,9 @@ function render(){
   $("input-sec").style.display = (state.stage === 0 && (isAdmin || cfg().access.selfInput)) || (isAdmin && state.stage > 0) ? "block" : "none";
   $("in-consent-wrap").style.display = isAdmin ? "none" : "block";
 
+  if (!isAdmin || state.stage === 0) PROXY = false;
+  { const pw = document.getElementById("proxy-wrap"); pw.style.display = isAdmin && state.stage > 0 ? "inline-block" : "none"; document.getElementById("proxy-chk").checked = PROXY; }
+  if (PROXY) { const a0 = teachers[state.currentTurn]; myName = a0 ? a0.name : ""; }
   const sel = document.getElementById("user-select"), prev = myName || sel.value;
   sel.innerHTML = `<option value="">-- 본인 성함 선택 --</option>`;
   teachers.forEach(t => {
@@ -1605,6 +1609,8 @@ function render(){
 
   const isMy = !!active && myName === active.name && state.stage > 0;
   document.getElementById("my-turn").style.display = isMy ? "block" : "none";
+  document.getElementById("my-turn").textContent = PROXY ? `🧑‍💼 ${active ? active.name : ""} 선생님 대신 선택 중입니다. 선생님 본인의 선택을 그대로 눌러 주세요. (기록에 '대신 선택'으로 남습니다)` : "🔔 선생님 차례입니다! 활성화된 버튼에서 선택해 주세요.";
+  document.getElementById("user-select").disabled = PROXY;
 
   // 1단계 버튼
   const gb = document.getElementById("grade-box"); gb.innerHTML = "";
@@ -2175,7 +2181,7 @@ async function enterSchool(code){
   catch(e) { msg.textContent = "연결할 수 없어요. 인터넷 연결을 확인하거나 인사담당자에게 문의하세요."; return false; }
   if (!m) { msg.textContent = "등록되지 않은 학교 코드입니다."; return false; }
   detachAll();
-  SID = code; META = m; isAdmin = false; isCreator = false; verified.clear(); myName = "";
+  SID = code; META = m; isAdmin = false; isCreator = false; verified.clear(); myName = ""; PROXY = false;
   $("landing").classList.add("hide"); $("creator").classList.add("hide"); $("app").classList.remove("hide");
   $("admin").style.display = "none"; $("school-title").textContent = schoolLabel(m) + " 학년·업무 배정";
   await refreshRole();
@@ -2183,7 +2189,7 @@ async function enterSchool(code){
   return true;
 }
 async function leaveSchool(){
-  detachAll(); SID = ""; META = null; isAdmin = false; isCreator = false; myName = "";
+  detachAll(); SID = ""; META = null; isAdmin = false; isCreator = false; myName = ""; PROXY = false;
   try { localStorage.removeItem("solomonSchool"); } catch(e) {}
   try { history.replaceState(null, "", location.pathname); } catch(e) {}
   $("app").classList.add("hide"); $("creator").classList.add("hide"); $("landing").classList.remove("hide");
@@ -3184,6 +3190,15 @@ async function handleReset(id){
     openMail(`mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent("[솔로몬] " + label + " 인사담당자 비밀번호 안내")}&body=${encodeURIComponent(body)}`);
     if (confirm("메일을 보냈다면 [확인]을 눌러 이 신청을 삭제하세요.\n(아직 안 보냈다면 [취소] — 위 화면의 비밀번호는 지금만 보입니다)")) await deleteReset(id);
   } catch(e) { alert("재발급하지 못했습니다: " + authMsg(e)); }
+}
+
+
+/* ---------- 관리자 대신 선택 모드 ---------- */
+let PROXY = false;
+const proxyTag = () => (PROXY && isAdmin) ? " [관리자 대신 선택]" : "";
+function setProxy(on){
+  if (on && !confirm("대신 선택 모드를 켭니다.\n\n· 지금 차례인 선생님 이름이 자동으로 선택되고, 한 명이 끝나면 다음 차례로 넘어갑니다.\n· 부재중인 선생님이 미리 알려 준 희망대로만 눌러 주세요.\n· 모든 선택은 기록에 '관리자 대신 선택'으로 남습니다.\n\n켤까요?")) { PROXY = false; return render(); }
+  PROXY = !!on; if (!PROXY) myName = ""; render();
 }
 
 </script>
