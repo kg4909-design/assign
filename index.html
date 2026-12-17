@@ -759,7 +759,7 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
     <div class="fg" id="leave-wrap" style="display:none"><label>당해(올해) 학년점수</label>
       <select id="in-leave" onchange="calcLeave()"></select><div id="leave-prev" class="note" style="margin:4px 0 0"></div></div>
     <div class="fg"><label>부장 희망</label>
-      <select id="in-head"></select></div>
+      <select id="in-head" onchange="toggleHeadX('in-head','in-head-x')"></select><input id="in-head-x" class="inp" maxlength="20" placeholder="부서 이름 (예: 디지털정보과학부장)" style="display:none;margin-top:6px"></div>
     <div class="fg"><button class="btn" style="width:100%" onclick="submitMyScore()">💾 내 정보 저장</button></div>
   </div>
   <div class="guide">💡 <strong>점수 입력 안내</strong><br><span id="in-guide"></span></div>
@@ -944,6 +944,10 @@ function statusOf(t, c){
   return L.find(s => s.value === f) || L.find(s => s.value !== "X" && f.includes(s.value)) || L.find(s => s.value === "X") || L[0];
 }
 const tierOf = (t, c) => { const s = statusOf(t, c); return s && s.tier != null ? s.tier : 0; };
+const FUNC_V = "__FUNC__";
+const toggleHeadX = (s, x) => { $(x).style.display = $(s).value === FUNC_V ? "block" : "none"; };
+const headVal = (s, x) => { const v = $(s).value; if (v !== FUNC_V) return v; let n = ($(x).value || "").trim().replace(/\s+/g, " ").slice(0, 20); if (!n) return null; if (!n.includes("부장")) n += "부장"; return n; };
+const setHeadVal = (s, x, v) => { const el = $(s); v = v || "X"; if ([...el.options].some(o => o.value === v)) { el.value = v; $(x).value = ""; } else { el.value = FUNC_V; $(x).value = v; } toggleHeadX(s, x); };
 const isHead = t => ((t.headHope || "").trim()).includes("부장");
 
 // 학교 설정(구분·부장 선택지·안내문)을 교사 입력 화면에 반영. 이미 고른 값은 가능한 한 유지
@@ -951,7 +955,7 @@ function fillInputControls(){
   const c = cfg();
   const keep = (id, html) => { const el = $(id), v = el.value; el.innerHTML = html; if ([...el.options].some(o => o.value === v)) el.value = v; };
   keep("in-transfer", c.statuses.map(s => `<option value="${esc(s.value)}">${esc(s.label)}</option>`).join(""));
-  keep("in-head", `<option value="X">X (해당없음)</option>` + c.headOptions.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join(""));
+  keep("in-head", `<option value="X">X (해당없음)</option>` + c.headOptions.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join("") + `<option value="${FUNC_V}">✏️ 기능부장 (부서 이름 직접 입력)</option>`);
   keep("in-leave", `<option value="">선택하세요</option>` + c.leaveOptions.map(o => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join(""));
   $("in-guide").innerHTML = nl2br(c.scoreGuide);
   $("in-notice").innerHTML = nl2br(c.privacyNotice);
@@ -1013,7 +1017,7 @@ async function selectUser(v){
     $("in-school").value = me.schoolCar;
     $("in-total").value = me.totalCar;
     $("in-transfer").value = me.transferF || "X";
-    $("in-head").value = me.headHope || "X";
+    setHeadVal("in-head", "in-head-x", me.headHope);
     $("in-leave").value = me.leaveYear ? String(me.leaveYear) : "";
     calcLeave();
   }
@@ -1362,7 +1366,8 @@ async function submitMyScore(){
     leaveYear = parseFloat($("in-leave").value) || 0;
     if (!leaveYear) return alert("이 구분은 '당해 학년점수'를 선택해야 합니다.");
   }
-  const headHope = $("in-head").value;
+  const headHope = headVal("in-head", "in-head-x");
+  if (headHope === null) return alert("기능부장은 부서 이름을 적어 주세요. (예: 디지털정보과학부장)");
   myName = name;
   if (isAdmin) {
     const entry = clone(buildEntry({name, rawScore, schoolCar, totalCar, transferF, headHope, leaveYear}, k >= 0 ? list[k] : null));
@@ -2867,7 +2872,7 @@ async function openTeacherEditor(i){
     `<div class="fg"><label>교육총경력</label><input id="te-total" type="number" step="0.01" value="${t ? t.totalCar : ""}"></div>` +
     `<div class="fg"><label>구분</label><select id="te-st">${opt(c.statuses.map(s => [s.value, s.label]), t ? (t.transferF || "X") : "X")}</select></div>` +
     `<div class="fg"><label>당해 학년점수 (점수 반감 구분일 때)</label><select id="te-leave"><option value="">선택 안 함</option>${opt(c.leaveOptions.map(o => [String(o.v), o.label]), t && t.leaveYear ? String(t.leaveYear) : "")}</select></div>` +
-    `<div class="fg"><label>부장 희망</label><select id="te-head">${opt([["X", "X (해당없음)"], ...c.headOptions.map(h => [h, h])], t ? (t.headHope || "X") : "X")}</select></div>` +
+    `<div class="fg"><label>부장 희망</label><select id="te-head" onchange="toggleHeadX('te-head','te-head-x')">${opt([["X", "X (해당없음)"], ...c.headOptions.map(h => [h, h]), [FUNC_V, "✏️ 기능부장 (부서 이름 직접 입력)"]], t ? (c.headOptions.includes(t.headHope) || !t.headHope || t.headHope === "X" ? (t.headHope || "X") : FUNC_V) : "X")}</select><input id="te-head-x" class="inp" maxlength="20" placeholder="부서 이름 (예: 디지털정보과학부장)" value="${esc(t && t.headHope && t.headHope !== "X" && !c.headOptions.includes(t.headHope) ? t.headHope : "")}" style="margin-top:6px;${t && t.headHope && t.headHope !== "X" && !c.headOptions.includes(t.headHope) ? "" : "display:none"}"></div>` +
     (t ? `<div class="btns"><button class="btn sm" style="background:var(--red)" onclick="deleteTeacher(${i})">🗑️ 이 교원 삭제</button></div>` : "") +
     `<small>저장하면 순위가 다시 계산되고, 변경 내용이 기록에 남습니다.</small></div>`;
   const ok = await askConfirm(html, {yes:"저장", no:"취소"});
@@ -2877,7 +2882,8 @@ async function openTeacherEditor(i){
   if (!t && list.some(x => x.name === name)) return alert("이미 같은 이름의 교원이 있습니다.");
   const st = $("te-st").value, S = statusByValue(st), leaveYear = parseFloat($("te-leave").value) || 0;
   if (S && S.halveCurrent && !leaveYear) return alert("이 구분은 '당해 학년점수'를 선택해야 합니다.");
-  const e = clone(buildEntry({name, rawScore:parseFloat($("te-score").value) || 0, schoolCar:parseFloat($("te-school").value) || 0, totalCar:parseFloat($("te-total").value) || 0, transferF:st, headHope:$("te-head").value, leaveYear}, t));
+  const teHead = headVal("te-head", "te-head-x"); if (teHead === null) return alert("기능부장은 부서 이름을 적어 주세요.");
+  const e = clone(buildEntry({name, rawScore:parseFloat($("te-score").value) || 0, schoolCar:parseFloat($("te-school").value) || 0, totalCar:parseFloat($("te-total").value) || 0, transferF:st, headHope:teHead, leaveYear}, t));
   if (t) list[i] = e; else list.push(e);
   saveTeachers(list, `${t ? "정보 수정" : "교원 추가"}: ${name}`);
 }
@@ -2898,7 +2904,7 @@ function bulkImport(){
     if (!name || isNaN(parseFloat(sc))) { rep.push(`${idx + 1}행: 이름·점수를 확인하세요`); return; }
     const S = c.statuses.find(s => s.value === st || s.label === st) || (st ? null : statusByValue("X"));
     if (!S) { rep.push(`${idx + 1}행(${name}): 알 수 없는 구분 '${st}'`); return; }
-    const head = hd && c.headOptions.includes(hd) ? hd : "X";
+    const head = hd && (c.headOptions.includes(hd) || (hd.includes("부장") && hd.length <= 20)) ? hd : "X";
     if (hd && hd !== "X" && head === "X") rep.push(`${idx + 1}행(${name}): 부장 희망 '${hd}'은(는) 선택지에 없어 X로 처리`);
     const leaveYear = parseFloat(lv) || 0;
     if (S.halveCurrent && !leaveYear) { rep.push(`${idx + 1}행(${name}): 점수 반감 구분인데 7번째 칸(당해 학년점수)이 없어 반감 없이 등록`); }
