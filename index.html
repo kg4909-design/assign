@@ -406,6 +406,8 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
 .save-pill.ok{background:#166534}.save-pill.ing{background:#334155}.save-pill.bad{background:#b91c1c}
 .di-grp{margin:10px 0 4px;font-weight:800;font-size:.88rem}.di-unsure .inp{background:#fffbeb}
 .di-row{margin:3px 0}.di-row .inp{padding:6px 10px;font-size:.9rem}.di-list{max-height:360px;overflow:auto}
+
+.pend-badge{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:.68rem;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -989,7 +991,7 @@ function attachSchool(){
     }
     maybeRender();
   });
-  listen(R("inbox"), s => { INBOX = s.val() || {}; if (isAdmin) mergeInbox(); });
+  listen(R("inbox"), s => { INBOX = s.val() || {}; if (isAdmin) mergeInbox(); else maybeRender(); });
   attachLogs();
 }
 
@@ -1385,6 +1387,22 @@ async function submitMyScore(){
   alert(`✅ [${name}] 선생님 정보가 제출되었습니다.\n교감선생님 화면이 열려 있으면 곧바로 순위표에 반영됩니다. (교감선생님이 따로 승인하지는 않습니다)\n잠시 뒤에도 순위표에 없으면 교감선생님께 알려 주세요.\n(0단계 동안은 같은 이름으로 다시 제출해 수정할 수 있어요)`);
 }
 
+// 순위표 보기용: 아직 명단에 저장되지 않은 제출(우편함)을 화면에서만 임시로 합쳐 보여 줌 (교사 화면, 0단계)
+function viewTeachers(){
+  const base = (state && state.teachers) || [];
+  if (isAdmin || !state || (state.stage || 0) !== 0) return base;
+  const ib = INBOX || {}, keys = Object.keys(ib); if (!keys.length) return base;
+  const list = [...base]; let any = false;
+  keys.forEach(k => {
+    const e = ib[k]; if (!e || !e.name) return;
+    const j = list.findIndex(t => t.name === e.name), prev = j >= 0 ? list[j] : null;
+    if (prev && (prev.inTs || 0) >= e.ts) return;
+    const t = buildEntry({name:e.name, rawScore:e.scoreRaw, schoolCar:e.schoolCar, totalCar:e.totalCar, transferF:e.transferF, headHope:e.headHope, leaveYear:e.leaveYear || 0}, prev);
+    t._pend = true; if (j >= 0) list[j] = t; else list.push(t); any = true;
+  });
+  return any ? sortTeachers(list, "GRADE") : base;
+}
+
 // 교사가 낸 입력을 명단으로 합치기 (교감 화면에서만 동작)
 let merging = false;
 async function mergeInbox(){
@@ -1586,7 +1604,7 @@ function chooseDuty(name){
 /* ---------- 화면 ---------- */
 function render(){
   if (!state) return;
-  const teachers = state.teachers || [];
+  const teachers = viewTeachers();
   $("input-sec").style.display = (state.stage === 0 && (isAdmin || cfg().access.selfInput)) || (isAdmin && state.stage > 0) ? "block" : "none";
   $("in-consent-wrap").style.display = isAdmin ? "none" : "block";
 
@@ -1671,7 +1689,7 @@ function render(){
     const gb2 = (t.gradePriorities || []).map(c => `<span class="bg">${esc(c)}</span>`).join("") || "-";
     const db3 = (t.dutyPriorities || []).map(c => `<span class="bg bd">${esc(c)}</span>`).join("") || "-";
     const tr = document.createElement("tr"); tr.className = cls;
-    tr.innerHTML = `<td><b>${t.rank}</b></td><td><b>${esc(t.name)}</b></td><td>${canSee(t) ? t.score : "🔒"}</td><td>${canSee(t) ? t.schoolCar : "🔒"}</td><td>${canSee(t) ? t.totalCar : "🔒"}</td><td>${esc(t.transferF || "X")}</td><td>${gb2}</td><td>${db3}</td><td>${esc(t.headHope || "X")}</td>` +
+    tr.innerHTML = `<td><b>${t.rank}</b></td><td><b>${esc(t.name)}</b>${t._pend ? ' <span class="pend-badge" title="방금 제출됨. 교감 화면이 열리면 정식으로 저장됩니다">⏳ 반영 대기</span>' : ""}</td><td>${canSee(t) ? t.score : "🔒"}</td><td>${canSee(t) ? t.schoolCar : "🔒"}</td><td>${canSee(t) ? t.totalCar : "🔒"}</td><td>${esc(t.transferF || "X")}</td><td>${gb2}</td><td>${db3}</td><td>${esc(t.headHope || "X")}</td>` +
       `<td style="color:#1e3fae;font-weight:700">${esc(t.grade || "-")}</td><td style="color:#5a2fd0;font-weight:700">${esc(t.duty || "-")}</td><td>${stt}</td>`;
     tb.appendChild(tr);
     const tags = [t.transferF && t.transferF !== "X" ? t.transferF : "", t.headHope && t.headHope !== "X" ? t.headHope : "", ...(t.gradePriorities || []), ...(t.dutyPriorities || [])]
