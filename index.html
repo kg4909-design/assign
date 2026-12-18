@@ -642,14 +642,14 @@ input[type=file]{max-width:100%;min-width:0;font-size:.8rem}
     <div style="background:#fff;padding:12px;border-radius:var(--r-s);border:1px solid var(--line)">
       <strong style="font-size:.88rem">☑️ 2. 교원별 우대 체크 · 세부 조정</strong>
       <p class="note" style="margin:4px 0 0">▲▼는 같은 순위 묶음 안에서 순서를 한 칸씩 옮깁니다(사유가 기록에 남음). ✏️는 점수·구분 등을 고치고, 새 교원은 [교원 추가]나 아래 [일괄 등록]으로 넣습니다.</p>
-      <div class="btns"><button class="btn sm" onclick="openTeacherEditor(-1)">➕ 교원 추가</button><button class="btn sm ghost" onclick="exportTemplateCSV()">⬇️ 명단 양식(CSV)</button></div>
+      <div class="btns"><button class="btn sm" onclick="openTeacherEditor(-1)">➕ 교원 추가</button><button class="btn sm ghost" onclick="exportTemplateCSV()">⬇️ 명단 양식(CSV)</button><button id="sel-del" class="btn sm" style="background:var(--red)" onclick="deleteSelected()" disabled>🗑️ 선택 삭제 (0명)</button></div>
       <details style="margin-top:6px"><summary style="cursor:pointer;font-size:.85rem;font-weight:700">📥 엑셀·구글시트에서 복사해 일괄 등록</summary>
         <p class="note" style="margin-top:6px">열 순서: 성명, 점수, 본교경력, 총경력, 구분(코드 또는 표시이름), 부장희망, 당해학년점수(점수 반감 구분만). 같은 이름은 수정됩니다.</p>
         <textarea id="bulk-text" class="ta" rows="4" placeholder="홍길동&#9;12.5&#9;2&#9;7.08&#9;X&#9;X"></textarea>
         <div class="btns"><button class="btn sm" onclick="bulkImport()">등록하기</button></div></details>
       <div class="tw" style="max-height:320px;overflow:auto;margin-top:8px">
         <table style="min-width:760px">
-          <thead><tr><th>순위</th><th>성명</th><th>점수</th><th>구분</th><th>부장</th><th>학년우대</th><th>업무우대</th><th>세부 조정</th></tr></thead>
+          <thead><tr><th>순위</th><th>성명</th><th>점수</th><th>구분</th><th>부장</th><th>학년우대</th><th>업무우대</th><th>세부 조정</th><th title="삭제할 교원 선택"><input type="checkbox" id="sel-all" onchange="selAll(this.checked)" aria-label="전체 선택"></th></tr></thead>
           <tbody id="admin-prio"></tbody>
         </table>
       </div>
@@ -1163,7 +1163,8 @@ function renderAdmin(){
     const gc = gR.map(r => `<label class="chk" title="${esc(r.desc)}"><input type="checkbox" ${gs.includes(r.code)?"checked":""} onchange="toggleTP(${i},'GRADE','${esc(r.code)}',this.checked)"><b>${esc(r.code)}</b></label>`).join("") || "-";
     const dc = dR.map(r => `<label class="chk" title="${esc(r.desc)}"><input type="checkbox" ${ds.includes(r.code)?"checked":""} onchange="toggleTP(${i},'DUTY','${esc(r.code)}',this.checked)"><b>${esc(r.code)}</b></label>`).join("") || "-";
     pb.innerHTML += `<tr><td><b>${t.rank}</b></td><td><b>${esc(t.name)}</b></td><td>${t.score}</td><td>${esc(t.transferF||"X")}</td><td>${esc(t.headHope||"X")}</td><td style="text-align:left">${gc}</td><td style="text-align:left">${dc}</td>` +
-      `<td style="white-space:nowrap"><button class="btn sm ghost adjbtn" title="한 칸 위로" onclick="moveAdj(${i},1)">▲</button><button class="btn sm ghost adjbtn" title="한 칸 아래로" onclick="moveAdj(${i},-1)">▼</button><button class="btn sm ghost adjbtn" title="정보 수정" onclick="openTeacherEditor(${i})">✏️</button>${t.adj ? ` <span class="tg" title="${esc(t.adjWhy||"")}">수동 ${t.adj>0?"+":""}${t.adj}</span><button class="tag" style="border:none;cursor:pointer" onclick="clearAdj(${i})">↺</button>` : ""}${t.pinH ? " 🔑" : ""}</td></tr>`;
+      `<td style="white-space:nowrap"><button class="btn sm ghost adjbtn" title="한 칸 위로" onclick="moveAdj(${i},1)">▲</button><button class="btn sm ghost adjbtn" title="한 칸 아래로" onclick="moveAdj(${i},-1)">▼</button><button class="btn sm ghost adjbtn" title="정보 수정" onclick="openTeacherEditor(${i})">✏️</button>${t.adj ? ` <span class="tg" title="${esc(t.adjWhy||"")}">수동 ${t.adj>0?"+":""}${t.adj}</span><button class="tag" style="border:none;cursor:pointer" onclick="clearAdj(${i})">↺</button>` : ""}${t.pinH ? " 🔑" : ""}</td>` +
+      `<td style="text-align:center"><input type="checkbox" class="sel-t" data-n="${esc(t.name)}" ${SELT.has(t.name) ? "checked" : ""} onchange="selToggle(this.dataset.n, this.checked)" aria-label="${esc(t.name)} 선택"></td></tr>`;
   });
 
   const ok = !!state.priorityConfirmed;
@@ -2329,7 +2330,7 @@ async function resetSchoolPw(code){
 }
 async function deleteSchool(code){
   const s = CREG.schools.find(x => x.code === code); if (!s) return;
-  const v = await askPrompt(`⚠️ [${esc(s.name)}]의 모든 데이터(교원 명단·설정·기록)를 삭제합니다.<br>되돌릴 수 없습니다. 학교 이름을 그대로 입력하세요.`, {yes:"삭제 실행"});
+  const v = await askPrompt(`⚠️ [${esc(s.name)}]을(를) 삭제합니다.<br>· 교원 명단·규정·업무 목록·백업·변경 기록 등 <b>이 학교의 모든 정보가 사라집니다.</b><br>· 선생님들이 쓰던 입장 링크와 학교 코드도 쓸 수 없게 됩니다.<br><b>되돌릴 수 없습니다.</b> 계속하려면 학교 이름을 그대로 입력하세요.`, {yes:"삭제 실행"});
   if (v !== s.name) return;
   await db.ref("schools/" + code).remove();
   CREG.schools = CREG.schools.filter(x => x.code !== code); await saveReg(); renderCreator();
@@ -3232,6 +3233,35 @@ function setProxy(on){
   if (on && !confirm("대신 선택 모드를 켭니다.\n\n· 지금 차례인 선생님 이름이 자동으로 선택되고, 한 명이 끝나면 다음 차례로 넘어갑니다.\n· 부재중인 선생님이 미리 알려 준 희망대로만 눌러 주세요.\n· 모든 선택은 기록에 '관리자 대신 선택'으로 남습니다.\n\n켤까요?")) { PROXY = false; return render(); }
   PROXY = !!on; if (!PROXY) myName = ""; render();
 }
+
+
+/* ---------- 교원 일괄(체크) 삭제 ---------- */
+const SELT = new Set();
+const selList = () => ((state && state.teachers) || []);
+function selUpdate(){
+  const present = [...SELT].filter(n => selList().some(t => t.name === n));
+  const b = $("sel-del"); if (b) { b.textContent = `🗑️ 선택 삭제 (${present.length}명)`; b.disabled = !present.length; }
+  const a = $("sel-all"); if (a) { const tot = selList().length; a.checked = tot > 0 && present.length === tot; a.indeterminate = present.length > 0 && present.length < tot; }
+}
+function selToggle(n, on){ on ? SELT.add(n) : SELT.delete(n); selUpdate(); }
+function selAll(on){ selList().forEach(t => on ? SELT.add(t.name) : SELT.delete(t.name)); document.querySelectorAll(".sel-t").forEach(c => c.checked = on); selUpdate(); }
+async function deleteSelected(){
+  const names = [...SELT].filter(n => selList().some(t => t.name === n)); if (!names.length) return;
+  if ((state.stage || 0) !== 0) return alert("배정이 시작된 뒤에는 한꺼번에 삭제할 수 없습니다.\n한 명씩 [✏️ → 이 교원 삭제]를 이용하세요.");
+  const shown = names.slice(0, 10).join(", ") + (names.length > 10 ? ` 외 ${names.length - 10}명` : "");
+  if (!confirm(`선택한 ${names.length}명을 명단에서 삭제할까요?\n\n${shown}\n\n· 이미 제출해 둔 입력도 함께 지웁니다.\n· 삭제 직전에 자동 백업이 만들어집니다(실수하면 [복원]으로 되돌릴 수 있습니다).`)) return;
+  const ks = Object.keys(INBOX || {}).filter(k => INBOX[k] && names.includes(INBOX[k].name));
+  if (ks.length) {
+    const up = {}; ks.forEach(k => up[k] = null);
+    try { await R("inbox").update(up); ks.forEach(k => delete INBOX[k]); }
+    catch (e) { return alert("삭제하지 못했습니다. 인터넷 연결과 관리자 로그인 상태를 확인해 주세요."); }
+  }
+  const list = clone(selList().filter(t => !names.includes(t.name)));
+  await saveTeachers(list, `교원 ${names.length}명 일괄 삭제: ${names.join(", ")}`);
+  names.forEach(n => SELT.delete(n)); selUpdate();
+  alert(`✅ ${names.length}명을 삭제했습니다.`);
+}
+{ const _r0 = render; render = function(){ _r0.apply(this, arguments); selUpdate(); }; }
 
 </script>
 </body>
